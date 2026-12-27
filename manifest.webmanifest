@@ -1,0 +1,12 @@
+{
+  "name": "CRM Método IMPARÁVEL",
+  "short_name": "IMPARÁVEL",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#4a1420",
+  "theme_color": "#4a1420",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
