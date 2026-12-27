@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Método IMPARÁVEL — Individual</title>
+<style>
+:root{--wine:#722f37;--wine-deep:#4a1420;--wine-soft:#f7ecec;--gold:#c9a227;--gold-soft:#f3e5bb;--ink:#2b1216;--muted:#7a5a5e;--ok:#2e7d4f;--bad:#b3261e;--card:#fff;--radius:16px}
+*{box-sizing:border-box}html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--wine-soft);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--wine-deep),var(--wine));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px;letter-spacing:.4px}header h1 span{color:var(--gold)}
+header small{opacity:.85}
+main{max-width:560px;margin:0 auto;padding:14px 12px 92px}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(74,20,32,.08)}
+.card h2{margin:0 0 8px;font-size:16px;color:var(--wine-deep)}
+.card h3{margin:10px 0 6px;font-size:14px;color:var(--wine)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d9c6c8;border-radius:10px;font-size:15px;background:#fff}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.btn{background:var(--wine);color:#fff;width:100%}
+.btn-gold{background:var(--gold);color:var(--wine-deep);width:100%}
+.btn-ghost{background:transparent;color:var(--wine);border:1px solid var(--wine);width:100%}
+.btn-small{width:auto;padding:8px 12px;font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e3d3d5;display:flex;z-index:5}
+nav button{flex:1;background:none;border-radius:0;padding:9px 2px;font-size:11px;color:var(--muted);font-weight:600}
+nav button.active{color:var(--wine)}
+nav button .ic{display:block;font-size:19px}
+.alert{border-radius:12px;padding:12px;font-size:14px;margin-bottom:10px}
+.alert-bad{background:#fdecea;color:var(--bad);border:1px solid #f3c1bd}
+.alert-ok{background:#e8f5ec;color:var(--ok);border:1px solid #bfe3cc}
+.alert-wine{background:#f7ecec;color:var(--wine-deep);border:1px solid var(--gold)}
+.bar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:4px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--wine),var(--gold))}
+.pill{display:inline-block;background:var(--gold-soft);color:var(--wine-deep);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;margin:2px 2px 2px 0}
+.check{display:flex;align-items:flex-start;gap:8px;margin:8px 0;font-size:14px}
+.check input{width:auto;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid #f0e3e4;text-align:left}
+.money{font-variant-numeric:tabular-nums}.muted{color:var(--muted);font-size:13px}
+.hidden{display:none!important}.center{text-align:center}
+.ring{width:110px;height:110px;border-radius:50%;margin:8px auto;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--wine-deep)}
+a.wa{color:var(--ok);font-weight:700;text-decoration:none}
+.item{border-bottom:1px solid #f0e3e4;padding:10px 0}.item:last-child{border-bottom:0}
+.chart-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.chart-row .nm{width:42%;flex:none}
+.chart-row .vl{flex:none;font-weight:700}
+.chart-track{flex:1;height:12px;background:#f3e5e6;border-radius:99px;overflow:hidden}
+.chart-track i{display:block;height:100%;background:linear-gradient(90deg,var(--wine),var(--gold))}
+.chart-track.neg i{background:linear-gradient(90deg,var(--bad),#e08a84)}
+.version-seal{display:inline-block;background:var(--gold);color:var(--wine-deep);border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.0</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+
+<!-- CADASTRO LOCAL (primeira abertura) -->
+<main id="view-setup" class="hidden">
+  <div class="card">
+    <h2>👋 Bem-vinda ao seu CRM Método IMPARÁVEL</h2>
+    <p class="muted">Esta é a sua cópia individual: <strong>não precisa de login nem de internet</strong>. Tudo o que você registrar fica guardado <strong>neste aparelho</strong>, só para você. Faça o backup de vez em quando (botão na aba Rotina) para nunca perder nada.</p>
+    <label>Seu nome *</label><input id="su-name" autocomplete="name" placeholder="Ex.: Maria Silva">
+    <label>Sua cidade *</label><input id="su-city" placeholder="Ex.: Três Barras">
+    <label>Seu objetivo</label>
+    <select id="su-obj"><option>Iniciante — foco em vendas</option><option>Crescendo — rumo à diretora</option><option>Diretora</option></select>
+    <label>Seu porquê (em uma frase)</label><input id="su-why" placeholder="Ex.: mais tempo com minha família">
+    <p><button class="btn-gold" onclick="saveSetup()">Começar a usar</button></p>
+    <p id="su-err" class="alert alert-bad hidden"></p>
+    <p class="muted">Já usou o CRM neste aparelho antes e tem um backup? Você pode importá-lo depois, na aba Rotina → Backup.</p>
+  </div>
+</main>
+
+<!-- PLANEJAMENTO (trava) -->
+<main id="view-plan" class="hidden">
+  <div class="card">
+    <h2>🎯 Planejamento do mês</h2>
+    <p class="muted">Sem planejamento fechado, o CRM não libera o restante — mês sem plano é só desejo. Defina a meta, escolha as estratégias e feche o mês.</p>
+    <div id="plan-done" class="alert alert-ok hidden"></div>
+    <label>Meta de pontos do mês</label><input id="pl-goal" type="number" min="1">
+    <label>Meu salário (pró-labore) do mês — R$</label><input id="pl-salary" type="number" min="0" step="0.01">
+    <h3>Estratégias de venda do mês (mínimo 2)</h3>
+    <div id="pl-strategies"></div>
+    <label>Meta de parcerias no mês (obrigatório: mínimo 1)</label><input id="pl-partner" type="number" min="1" value="1">
+    <p><button class="btn" onclick="closePlan()">Fechar planejamento do mês</button></p>
+    <p id="plan-err" class="alert alert-bad hidden"></p>
+  </div>
+</main>
+
+<!-- APP -->
+<main id="view-app" class="hidden">
+  <section id="screen-home"></section>
+  <section id="screen-stock" class="hidden"></section>
+  <section id="screen-sales" class="hidden"></section>
+  <section id="screen-cash" class="hidden"></section>
+  <section id="screen-more" class="hidden"></section>
+</main>
+<nav id="main-nav" class="hidden">
+  <button data-s="home" class="active" onclick="go('home')"><span class="ic">🏠</span>Início</button>
+  <button data-s="stock" onclick="go('stock')"><span class="ic">📦</span>Estoque</button>
+  <button data-s="sales" onclick="go('sales')"><span class="ic">💵</span>Vendas</button>
+  <button data-s="cash" onclick="go('cash')"><span class="ic">🏦</span>Caixa</button>
+  <button data-s="more" onclick="go('more')"><span class="ic">🗓️</span>Rotina</button>
+</nav>
+
+<script>
+'use strict';
+/* =====================================================================
+   CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
+   Todos os dados ficam no localStorage deste aparelho.
+   ===================================================================== */
+const APP_VERSION = '1.0';
+const DB_KEY = 'crm_imparavel_individual_v1';
+
+/* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
+const STRATEGIES = [
+  'Aula de automaquiagem', 'Aniversário', 'Bazar/pronta entrega', 'Base de contatos',
+  'Indicados/indicação', 'Novos produtos/lançamentos', 'Stories/Instagram',
+  'Abordagem no WhatsApp', 'Reposição de cliente fiel',
+  'Consórcio/compra programada', 'Evento/sessão de beleza', 'Parceria',
+  'Bolsa itinerante', 'Multiplicar contatos'
+];
+const FREE_SHIPPING_POINTS = 1500;
+const MOTIVATION = [
+  'Quem tem direção não depende de sorte: depende de constância.',
+  'Meta sem atividade é desejo. Atividade diária é o que vira resultado.',
+  'Você não precisa fazer tudo hoje. Precisa fazer o de hoje.',
+  'O seu negócio cresce na velocidade das suas abordagens.',
+  'Disciplina é fazer o combinado mesmo sem vontade.',
+  'Cada cliente bem atendida volta — e traz outra.',
+  'Organização não é burocracia: é liberdade.',
+  'O próximo nível não pede perfeição, pede presença diária.',
+  'Reposição se planeja antes de faltar, não depois.',
+  'Quem registra, enxerga. Quem enxerga, decide melhor.',
+  'Seu lucro é sagrado: primeiro o negócio, depois o resto.',
+  'Pequenos passos todos os dias vencem grandes passos de vez em quando.',
+  'Você é a protagonista. A direção só aponta o norte.',
+  'Hoje é um ótimo dia para fazer o que o mês inteiro vai agradecer.'
+];
+function monthAdd(ym, delta) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+function monthLabel(ym) {
+  const names = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const [y, m] = ym.split('-').map(Number);
+  return names[m - 1] + '/' + y;
+}
+/* frete grátis: 1.500 pontos de pedido em CADA um dos 3 últimos meses consecutivos
+   (mês atual + 2 anteriores). orderPoints = { 'YYYY-MM': pontos } */
+function freeShippingStatus(orderPoints, currentMonth) {
+  const months = [monthAdd(currentMonth, -2), monthAdd(currentMonth, -1), currentMonth];
+  const detail = months.map(m => {
+    const points = Math.max(0, Math.round(Number(orderPoints[m]) || 0));
+    return { month: m, label: monthLabel(m), points, missing: Math.max(0, FREE_SHIPPING_POINTS - points), ok: points >= FREE_SHIPPING_POINTS };
+  });
+  return { qualified: detail.every(d => d.ok), detail, rule: FREE_SHIPPING_POINTS };
+}
+/* divisão custo × lucro: o desconto sai SÓ do lucro, nunca do custo.
+   items = [{ qty, cost_cents, price_cents }] — valores em centavos. */
+function splitSale(items, discountCents) {
+  let gross = 0, cost = 0;
+  for (const it of items) { gross += it.price_cents * it.qty; cost += it.cost_cents * it.qty; }
+  const discount = Math.min(Math.max(0, Math.round(Number(discountCents) || 0)), Math.max(0, gross - cost));
+  const total = gross - discount;
+  return { gross, total, cost, profit: total - cost, discount };
+}
+/* parcelamento: custo primeiro — as parcelas cobrem o custo até quitá-lo;
+   o lucro só aparece depois que o custo está coberto (na prática, concentrado no fim). */
+function buildInstallments(totalCents, costCents, n) {
+  n = Math.min(12, Math.max(1, Math.round(Number(n) || 1)));
+  const base = Math.floor(totalCents / n);
+  const rem = totalCents - base * n;
+  let remainingCost = costCents;
+  const out = [];
+  for (let i = 1; i <= n; i++) {
+    const amount = base + (i <= rem ? 1 : 0);
+    const costPart = Math.min(amount, remainingCost); remainingCost -= costPart;
+    out.push({ n: i, amount_cents: amount, cost_part_cents: costPart, profit_part_cents: amount - costPart });
+  }
+  return out;
+}
+/* valida o fechamento do planejamento; devolve mensagem de erro ou null */
+function validatePlan(pointsGoal, strategies, partnershipGoal) {
+  if (!pointsGoal || Number(pointsGoal) <= 0) return 'Defina a meta de pontos do mês.';
+  const strats = Array.isArray(strategies) ? strategies.filter(s => STRATEGIES.includes(s)) : [];
+  if (strats.length < 2) return 'Escolha pelo menos 2 estratégias de venda para o mês.';
+  if (!strats.includes('Parceria') || Number(partnershipGoal || 0) < 1)
+    return 'Parceria é meta obrigatória: mínimo de 1 parceria no mês.';
+  return null;
+}
+/* custo médio ponderado ao somar estoque (importação de nota) */
+function weightedAvgCost(existingQty, existingCostCents, addQty, addCostCents) {
+  const q = existingQty + addQty;
+  if (!q) return addCostCents;
+  return Math.round((existingQty * existingCostCents + addQty * addCostCents) / q);
+}
+/* ==== FIM FUNCOES PURAS ==== */
+
+/* ---------------- estado local ---------------- */
+function emptyState() {
+  return {
+    version: APP_VERSION,
+    profile: null,               // { name, city, objective, why }
+    plans: {},                   // 'YYYY-MM' -> { points_goal, salary_goal_cents, strategies[], partnership_goal, closed_at }
+    orderPoints: {},             // 'YYYY-MM' -> pontos do pedido
+    products: [],                // { id, name, qty, cost_cents, price_cents, points, expiry }
+    sales: [],                   // { id, items[], client_name, client_whatsapp, strategy, sale_type, total_cents, cost_cents, profit_cents, discount_cents, payment, installments, delivery_date, date, month }
+    installments: [],            // { id, sale_id, n, amount_cents, cost_part_cents, profit_part_cents, received, received_at }
+    cash: [],                    // { id, month, kind, label, amount_cents, cost_part_cents, profit_part_cents, date }
+    fixedExpenses: [],           // { id, label, type, amount_cents }
+    fixedLaunches: [],           // { expense_id, month }
+    followups: [],               // { id, sale_id, client_name, client_whatsapp, product_name, stage, due_date, done }
+    checkins: {},                // 'YYYY-MM-DD' -> { recruit, clients, stories, attendance, offer, post }
+    agenda: [],                  // { id, title, date, time, fixed:0 }
+    invoices: [],                // { id, number, total_cents, kind, date }
+    seq: { product: 1, sale: 1, inst: 1, cash: 1, fixed: 1, follow: 1, agenda: 1, invoice: 1 }
+  };
+}
+let S;
+function loadState() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) return emptyState();
+    const parsed = JSON.parse(raw);
+    const base = emptyState();
+    return Object.assign(base, parsed, { seq: Object.assign(base.seq, parsed.seq || {}) });
+  } catch (e) { return emptyState(); }
+}
+function save() { try { localStorage.setItem(DB_KEY, JSON.stringify(S)); } catch (e) { alert('Não consegui salvar neste aparelho (armazenamento cheio ou bloqueado). Faça um backup na aba Rotina.'); } }
+S = loadState();
+
+/* ---------------- utilidades de data / formato ---------------- */
+const $ = id => document.getElementById(id);
+const BRL = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function today() { return ymd(new Date()); }
+function nowMonth() { return today().slice(0, 7); }
+function addDays(dateStr, days) { const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + days); return ymd(d); }
+function planOf(month) { return S.plans[month] || null; }
+function planClosed(month) { const p = planOf(month); return !!(p && p.closed_at); }
+function addCash(month, kind, label, amount, costPart = 0, profitPart = 0) {
+  S.cash.push({ id: S.seq.cash++, month, kind, label, amount_cents: amount, cost_part_cents: costPart, profit_part_cents: profitPart, date: today() });
+}
+function monthSalesPoints(month) {
+  return S.sales.filter(s => s.month === month && s.sale_type === 'venda')
+    .reduce((sum, s) => sum + s.items.reduce((a, i) => a + i.points * i.qty, 0), 0);
+}
+function motivationOfDay() {
+  const now = new Date();
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
+  return MOTIVATION[dayOfYear % MOTIVATION.length];
+}
+
+
+/* ---------------- navegação / telas-raiz ---------------- */
+function showOnly(id) {
+  ['view-setup', 'view-plan', 'view-app'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+  $('main-nav').classList.toggle('hidden', id !== 'view-app');
+  if (id === 'view-app') $('hdr-user').textContent = (S.profile ? S.profile.name : '') + ' · Time Karina Marafigo · versão individual (sem login)';
+}
+function enterFlow() {
+  if (!S.profile) { showOnly('view-setup'); return; }
+  if (!planClosed(nowMonth())) { showPlan(); return; }
+  showOnly('view-app'); go('home');
+}
+function go(s) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  ['home', 'stock', 'sales', 'cash', 'more'].forEach(x => $('screen-' + x).classList.toggle('hidden', x !== s));
+  ({ home: loadHome, stock: loadStock, sales: loadSales, cash: loadCash, more: loadMore })[s]();
+}
+
+/* ---------------- cadastro local ---------------- */
+function saveSetup() {
+  const name = $('su-name').value.trim(), city = $('su-city').value.trim();
+  const err = $('su-err');
+  if (!name || !city) { err.textContent = 'Preencha seu nome e sua cidade para começar.'; err.classList.remove('hidden'); return; }
+  err.classList.add('hidden');
+  S.profile = { name, city, objective: $('su-obj').value, why: $('su-why').value.trim() };
+  save(); enterFlow();
+}
+
+/* ---------------- planejamento (trava do mês) ---------------- */
+function showPlan() {
+  showOnly('view-plan');
+  const month = nowMonth();
+  const p = planOf(month);
+  const box = $('pl-strategies'); box.innerHTML = '';
+  STRATEGIES.forEach(s => {
+    const chosen = p && p.strategies.includes(s);
+    box.innerHTML += `<label class="check"><input type="checkbox" class="pl-strat" value="${esc(s)}" ${chosen ? 'checked' : ''}> ${esc(s)}</label>`;
+  });
+  if (p) {
+    $('pl-goal').value = p.points_goal || '';
+    $('pl-salary').value = p.salary_goal_cents ? (p.salary_goal_cents / 100) : '';
+    $('pl-partner').value = p.partnership_goal || 1;
+    if (p.closed_at) { $('plan-done').textContent = '✓ Planejamento de ' + monthLabel(month) + ' fechado em ' + p.closed_at; $('plan-done').classList.remove('hidden'); }
+  }
+}
+function closePlan() {
+  const strategies = [...document.querySelectorAll('.pl-strat:checked')].map(x => x.value);
+  const pointsGoal = Number($('pl-goal').value);
+  const partnershipGoal = Number($('pl-partner').value || 0);
+  const errMsg = validatePlan(pointsGoal, strategies, partnershipGoal);
+  const err = $('plan-err');
+  if (errMsg) { err.textContent = errMsg; err.classList.remove('hidden'); return; }
+  err.classList.add('hidden');
+  const month = nowMonth();
+  S.plans[month] = {
+    points_goal: pointsGoal,
+    salary_goal_cents: Math.round(Number($('pl-salary').value || 0) * 100),
+    strategies: strategies.filter(s => STRATEGIES.includes(s)),
+    partnership_goal: partnershipGoal,
+    closed_at: today()
+  };
+  save(); showOnly('view-app'); go('home');
+}
+function editPlan() { showPlan(); }
+
+/* ---------------- HOME: pedido do mês primeiro ---------------- */
+function checkinStreak() {
+  let streak = 0; const cursor = new Date(); cursor.setHours(12, 0, 0, 0);
+  for (let i = 0; i < 365; i++) {
+    const dstr = ymd(cursor);
+    const r = S.checkins[dstr];
+    if (r && r.recruit >= 5 && r.clients >= 5 && r.stories >= 1) streak++;
+    else if (i > 0 || !(r && r.recruit > 0)) break;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+function loadHome() {
+  const month = nowMonth();
+  const plan = planOf(month);
+  const fsr = freeShippingStatus(S.orderPoints, month);
+  const orderPlaced = (S.orderPoints[month] || 0) > 0;
+  const salesPoints = monthSalesPoints(month);
+  const goal = plan ? plan.points_goal : 0;
+  const pct = goal ? Math.min(100, Math.round((salesPoints / goal) * 100)) : 0;
+  const monthSales = S.sales.filter(s => s.month === month && s.sale_type === 'venda');
+  const salesTotal = monthSales.reduce((a, s) => a + s.total_cents, 0);
+  const salesProfit = monthSales.reduce((a, s) => a + s.profit_cents, 0);
+
+  let orderHtml;
+  if (!orderPlaced) {
+    orderHtml = `<div class="alert alert-bad">🚚 <strong>Seu pedido está pendente</strong> — faça e registre seu pedido do mês (prazo ideal: até o dia 10).</div>`;
+  } else {
+    orderHtml = `<div class="alert alert-ok">🎉 <strong>Parabéns, você já fez seu pedido este mês!</strong></div>`;
+  }
+  let fsHtml;
+  if (fsr.qualified) {
+    fsHtml = `<div class="alert alert-ok">✅ <strong>Você está na regra do frete grátis!</strong> Você tem direito a <strong>4 fretes grátis neste mês</strong>. Para continuar com o benefício no mês seguinte, faça novamente um pedido de 1.500 pontos — é ele que renova os 4 fretes.</div>`;
+  } else {
+    const missing = fsr.detail.filter(x => !x.ok).map(x => `${x.label}: faltam ${x.missing} pontos`).join(' · ');
+    fsHtml = `<div class="alert alert-bad">❌ <strong>Você não está na regra do frete grátis.</strong><br>Motivo: ${missing}.<br>Para entrar na regra: complete 1.500 pontos de pedido em <strong>cada</strong> um dos três últimos meses consecutivos.</div>`;
+  }
+  const monthsRows = fsr.detail.map(x => `
+    <div><strong>${x.label}</strong> — ${x.points} pts ${x.ok ? '✅' : '(faltam ' + x.missing + ')'}
+    <div class="bar"><i style="width:${Math.min(100, x.points / 15)}%"></i></div>
+    <div class="row"><input type="number" id="op-${x.month}" value="${x.points}" min="0"><button class="btn-small btn" style="background:var(--wine);color:#fff" onclick="saveOrderPoints('${x.month}')">Salvar pontos</button></div></div>`).join('');
+
+  const c = S.checkins[today()] || { recruit: 0, clients: 0, stories: 0, attendance: 0, offer: 0, post: 0 };
+  const pendingFollowups = S.followups.filter(f => !f.done && f.due_date <= today()).length;
+  const lowStock = S.products.filter(p => p.qty <= 2);
+
+  $('screen-home').innerHTML = `
+  <div class="card"><h2>🚚 Pedido do mês & frete grátis</h2>${orderHtml}${fsHtml}${monthsRows}
+    <p class="muted">Registre ou corrija os pontos do pedido de cada mês acima — é assim que você sabe se está na regra.</p></div>
+  <div class="card center"><h2>Sua meta do mês</h2>
+    <div class="ring" style="background:conic-gradient(var(--gold) ${pct * 3.6}deg, #eee 0)"><span style="background:#fff;border-radius:50%;width:84px;height:84px;display:flex;align-items:center;justify-content:center">${pct}%</span></div>
+    <p>${salesPoints} de ${goal} pontos em vendas · ${monthSales.length} vendas · ${BRL(salesTotal)} · lucro ${BRL(salesProfit)}</p>
+    <p class="muted">💛 ${esc(motivationOfDay())}</p>
+    ${plan ? plan.strategies.map(s => `<span class="pill">${esc(s)}</span>`).join('') : ''}
+    <p><button class="btn-ghost btn-small" onclick="editPlan()">Ver / ajustar planejamento</button></p></div>
+  <div class="card"><h2>✅ Check-in de hoje (5 + 5 + stories)</h2>
+    ${[['recruit', 'Abordagens p/ novas consultoras (meta 5)', c.recruit], ['clients', 'Abordagens p/ novas clientes (meta 5)', c.clients], ['stories', 'Stories hoje (manhã/tarde/noite)', c.stories], ['attendance', 'Novo atendimento', c.attendance], ['offer', 'Oferta do dia', c.offer], ['post', 'Post/reel', c.post]].map(([k, l, v]) => `<label>${l}</label><input type="number" id="ck-${k}" value="${v}" min="0">`).join('')}
+    <p><button class="btn" onclick="saveCheckin()">Salvar check-in</button></p>
+    <p class="muted">Sequência de dias completos: 🔥 ${checkinStreak()} dia(s). O dia só fecha com as abordagens e os stories feitos.</p></div>
+  ${pendingFollowups ? `<div class="card"><h2>💌 Pós-venda de hoje</h2><p>${pendingFollowups} acompanhamento(s) 2+2+2 vencendo — veja na aba Rotina.</p></div>` : ''}
+  ${lowStock.length ? `<div class="card"><h2>⏰ Hora de repor</h2>${lowStock.map(p => `<p>📦 ${esc(p.name)} — só ${p.qty} em estoque</p>`).join('')}</div>` : ''}`;
+}
+function saveOrderPoints(month) {
+  const cur = nowMonth();
+  const allowed = [monthAdd(cur, -2), monthAdd(cur, -1), cur];
+  if (!allowed.includes(month)) { alert('Só é possível registrar os pontos dos três últimos meses.'); return; }
+  S.orderPoints[month] = Math.max(0, Math.round(Number($('op-' + month).value) || 0));
+  save(); loadHome();
+}
+function saveCheckin() {
+  S.checkins[today()] = {
+    recruit: Number($('ck-recruit').value) || 0, clients: Number($('ck-clients').value) || 0,
+    stories: Number($('ck-stories').value) || 0, attendance: Number($('ck-attendance').value) || 0,
+    offer: Number($('ck-offer').value) || 0, post: Number($('ck-post').value) || 0
+  };
+  save(); loadHome();
+}
+
+/* ---------------- ESTOQUE + importação de nota (XML com revisão) ---------------- */
+let INV_REVIEW = null; // itens aguardando revisão antes de entrar no estoque
+function loadStock() {
+  const tied = S.products.reduce((s, p) => s + p.qty * p.cost_cents, 0);
+  $('screen-stock').innerHTML = `
+  <div class="card"><h2>📦 Novo produto no estoque</h2>
+    <label>Nome</label><input id="pr-name">
+    <div class="row"><div><label>Quantidade</label><input id="pr-qty" type="number" value="1"></div><div><label>Pontos</label><input id="pr-points" type="number" value="0"></div></div>
+    <div class="row"><div><label>Custo — quanto pagou (R$)</label><input id="pr-cost" type="number" step="0.01"></div><div><label>Preço de venda (R$)</label><input id="pr-price" type="number" step="0.01"></div></div>
+    <label>Validade (opcional — a maioria dos produtos não traz impressa)</label><input id="pr-expiry" type="month">
+    <p><button class="btn" onclick="addProduct()">Adicionar ao estoque</button></p>
+    <h3>Entrada de nota (pedido)</h3>
+    <p class="muted">Envie o arquivo XML da nota (NF-e) ou cole o conteúdo do XML abaixo. Os itens aparecem numa <strong>tela de revisão</strong> para você conferir e corrigir antes de salvar — ao confirmar, o estoque soma com custo médio e a compra entra no caixa como reposição.</p>
+    <label>Número da nota</label><input id="inv-num">
+    <label>Arquivo XML da nota</label><input id="inv-file" type="file" accept=".xml,text/xml,application/xml" onchange="readInvoiceFile(this)">
+    <label>…ou cole o XML aqui</label><textarea id="inv-xml" rows="3" placeholder="Cole o conteúdo do arquivo XML da NF-e"></textarea>
+    <p><button class="btn-ghost" onclick="prepareInvoiceReview()">Ler nota e revisar itens</button></p>
+    <p id="inv-err" class="alert alert-bad hidden"></p>
+    <div id="inv-review"></div>
+  </div>
+  <div class="card"><h2>Meu estoque</h2>
+    ${S.products.length ? S.products.map(p => `<div class="item"><strong>${esc(p.name)}</strong> — ${p.qty} un · custo ${BRL(p.cost_cents)} · venda ${BRL(p.price_cents)} · margem ${p.price_cents ? Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) : 0}% · ${p.points} pts ${p.qty <= 2 ? '· ⏰ repor' : ''} ${p.expiry ? '· val. ' + esc(p.expiry) : ''}<br><button class="btn-ghost btn-small" onclick="delProduct(${p.id})">Remover</button></div>`).join('') : '<p class="muted">Nenhum produto ainda.</p>'}
+    <p class="muted">Valor parado em estoque: <strong>${BRL(tied)}</strong></p></div>`;
+  if (INV_REVIEW) renderInvoiceReview();
+}
+function addProduct() {
+  const name = $('pr-name').value.trim();
+  if (!name) { alert('O produto precisa de nome.'); return; }
+  S.products.push({
+    id: S.seq.product++, name,
+    qty: Number($('pr-qty').value) || 0,
+    cost_cents: Math.round(Number($('pr-cost').value || 0) * 100),
+    price_cents: Math.round(Number($('pr-price').value || 0) * 100),
+    points: Number($('pr-points').value) || 0,
+    expiry: $('pr-expiry').value || ''
+  });
+  save(); loadStock();
+}
+function delProduct(id) { S.products = S.products.filter(p => p.id !== id); save(); loadStock(); }
+
+function readInvoiceFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => { $('inv-xml').value = String(reader.result || ''); };
+  reader.readAsText(f);
+}
+/* lê os itens <det><prod> de um XML de NF-e */
+function parseNFeXML(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Não consegui ler esse XML. Confira se é o arquivo da nota (NF-e).');
+  const dets = doc.getElementsByTagName('det');
+  const items = [];
+  for (const det of dets) {
+    const prod = det.getElementsByTagName('prod')[0];
+    if (!prod) continue;
+    const g = tag => { const el = prod.getElementsByTagName(tag)[0]; return el ? el.textContent.trim() : ''; };
+    const num = v => parseFloat(String(v || '0').replace(',', '.')) || 0;
+    const name = g('xProd');
+    const qty = Math.round(num(g('qCom')));
+    if (!name || qty <= 0) continue;
+    items.push({ name, qty, cost_cents: Math.round(num(g('vUnCom')) * 100), price_cents: 0, points: 0, include: true });
+  }
+  return items;
+}
+function prepareInvoiceReview() {
+  const err = $('inv-err');
+  try {
+    const text = $('inv-xml').value.trim();
+    if (!text) throw new Error('Envie o arquivo XML ou cole o conteúdo da nota primeiro.');
+    const items = parseNFeXML(text);
+    if (!items.length) throw new Error('Nenhum item encontrado nesse XML.');
+    INV_REVIEW = items;
+    err.classList.add('hidden');
+    renderInvoiceReview();
+  } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
+}
+function renderInvoiceReview() {
+  const box = $('inv-review');
+  if (!box) return;
+  if (!INV_REVIEW) { box.innerHTML = ''; return; }
+  box.innerHTML = `<h3>🧾 Revisão da nota — confira antes de salvar</h3>
+    <p class="muted">Corrija nome, quantidade, custo, preço de venda e pontos de cada item. Desmarque o que não deve entrar.</p>
+    ${INV_REVIEW.map((it, i) => `<div class="item">
+      <label class="check"><input type="checkbox" id="rv-inc-${i}" ${it.include ? 'checked' : ''}> Incluir este item</label>
+      <label>Nome</label><input id="rv-name-${i}" value="${esc(it.name)}">
+      <div class="row"><div><label>Qtd</label><input id="rv-qty-${i}" type="number" value="${it.qty}" min="0"></div><div><label>Pontos</label><input id="rv-points-${i}" type="number" value="${it.points}" min="0"></div></div>
+      <div class="row"><div><label>Custo (R$)</label><input id="rv-cost-${i}" type="number" step="0.01" value="${(it.cost_cents / 100).toFixed(2)}"></div><div><label>Preço de venda (R$)</label><input id="rv-price-${i}" type="number" step="0.01" value="${(it.price_cents / 100).toFixed(2)}"></div></div>
+    </div>`).join('')}
+    <p><button class="btn" onclick="confirmInvoiceReview()">Confirmar e lançar no estoque</button></p>
+    <p><button class="btn-ghost" onclick="INV_REVIEW=null;renderInvoiceReview()">Cancelar revisão</button></p>`;
+}
+function confirmInvoiceReview() {
+  if (!INV_REVIEW) return;
+  const number = ($('inv-num') ? $('inv-num').value : '') || '';
+  let total = 0, launched = 0;
+  INV_REVIEW.forEach((it, i) => {
+    if (!$( 'rv-inc-' + i) || !$('rv-inc-' + i).checked) return;
+    const name = $('rv-name-' + i).value.trim();
+    const qty = Math.round(Number($('rv-qty-' + i).value) || 0);
+    const cost = Math.round(Number($('rv-cost-' + i).value || 0) * 100);
+    const price = Math.round(Number($('rv-price-' + i).value || 0) * 100);
+    const points = Number($('rv-points-' + i).value) || 0;
+    if (!name || qty <= 0) return;
+    total += qty * cost; launched++;
+    const existing = S.products.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.cost_cents = weightedAvgCost(existing.qty, existing.cost_cents, qty, cost);
+      existing.qty += qty;
+      if (price > 0) existing.price_cents = price;
+      if (points > 0) existing.points = points;
+    } else {
+      S.products.push({ id: S.seq.product++, name, qty, cost_cents: cost, price_cents: price, points, expiry: '' });
+    }
+  });
+  if (!launched) { alert('Nenhum item marcado para entrar.'); return; }
+  S.invoices.push({ id: S.seq.invoice++, number, total_cents: total, kind: 'xml', date: today() });
+  if (total > 0) addCash(nowMonth(), 'reposicao', 'Compra de estoque (nota ' + number + ')', -total);
+  INV_REVIEW = null;
+  save(); loadStock();
+  alert('Nota lançada: ' + launched + ' item(ns) no estoque' + (total > 0 ? ' e ' + BRL(total) + ' de reposição no caixa.' : '.'));
+}
+
+/* ---------------- VENDAS ---------------- */
+let SALE_ITEMS = [];
+function loadSales() {
+  SALE_ITEMS = [];
+  const open = S.installments.filter(i => !i.received);
+  const last = [...S.sales].reverse().slice(0, 100);
+  $('screen-sales').innerHTML = `
+  <div class="card"><h2>💵 Nova venda</h2>
+    <label>Produto (do estoque — custo, preço e pontos entram sozinhos)</label>
+    <div class="row"><select id="sv-product">${S.products.map(p => `<option value="${p.id}">${esc(p.name)} (${p.qty} em estoque)</option>`).join('')}</select><input id="sv-qty" type="number" value="1" min="1" style="max-width:80px"></div>
+    <p><button class="btn-ghost" onclick="addSaleItem()">+ Adicionar item</button></p>
+    <div id="sv-items"></div><div id="sv-split" class="alert alert-wine hidden"></div>
+    <label>Nome da cliente</label><input id="sv-client">
+    <label>WhatsApp da cliente</label><input id="sv-wa" placeholder="5547999999999">
+    <label>Estratégia de origem (obrigatória)</label><select id="sv-strategy">${STRATEGIES.map(s => `<option>${esc(s)}</option>`).join('')}</select>
+    <label>Tipo</label><select id="sv-type"><option value="venda">Venda</option><option value="troca">Troca</option><option value="presente">Presente</option><option value="uso">Uso próprio</option><option value="perda">Perda</option></select>
+    <div class="row"><div><label>Pagamento</label><select id="sv-pay"><option value="pix">Pix</option><option value="cartao">Cartão</option><option value="dinheiro">Dinheiro</option><option value="link">Link</option><option value="parcelado">Parcelado direto</option><option value="consorcio">Consórcio</option></select></div>
+    <div><label>Parcelas</label><select id="sv-n">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}x</option>`).join('')}</select></div></div>
+    <label>Desconto (R$) — sai só do seu lucro, nunca do custo</label><input id="sv-discount" type="number" step="0.01" value="0" oninput="renderSaleItems()">
+    <label>Data de entrega</label><input id="sv-delivery" type="date" value="${today()}">
+    <p><button class="btn" onclick="saveSale()">Registrar venda</button></p>
+    <p id="sv-err" class="alert alert-bad hidden"></p>
+  </div>
+  <div class="card"><h2>🧾 A receber — vendas parceladas</h2>
+    ${open.length ? open.map(i => `<div class="item">Venda #${i.sale_id} · parcela ${i.n}: <strong>${BRL(i.amount_cents)}</strong><br><span class="muted">${BRL(i.cost_part_cents)} é do negócio (custo) · ${BRL(i.profit_part_cents)} é seu (lucro)</span><br><button class="btn-gold btn-small" onclick="receiveInst(${i.id})">Marcar como recebida</button></div>`).join('') : '<p class="muted">Nenhuma parcela em aberto. No parcelado, o custo entra primeiro e o seu lucro só chega na última parcela — por isso, evite vender fiado.</p>'}
+  </div>
+  <div class="card"><h2>Últimas vendas</h2>
+    ${last.length ? last.map(s => `<div class="item"><strong>#${s.id} ${esc(s.client_name || '')}</strong> — ${BRL(s.total_cents)} · custo ${BRL(s.cost_cents)} · lucro ${BRL(s.profit_cents)}<br><span class="muted">${esc(s.strategy)} · ${esc(s.sale_type)} · ${esc(s.date)}</span></div>`).join('') : '<p class="muted">Nenhuma venda registrada ainda.</p>'}
+  </div>`;
+  renderSaleItems();
+}
+function addSaleItem() {
+  const sel = $('sv-product');
+  if (!sel || !sel.value) { alert('Cadastre um produto no estoque primeiro.'); return; }
+  const id = Number(sel.value), qty = Number($('sv-qty').value) || 1;
+  const p = S.products.find(x => x.id === id);
+  if (!p) return;
+  SALE_ITEMS.push({ productId: id, qty, name: p.name, cost_cents: p.cost_cents, price_cents: p.price_cents, points: p.points });
+  renderSaleItems();
+}
+function renderSaleItems() {
+  const box = $('sv-items'); if (!box) return;
+  const r = splitSale(SALE_ITEMS, Math.round(Number(($('sv-discount') || {}).value || 0) * 100));
+  box.innerHTML = SALE_ITEMS.map((i, x) => `<div class="item">${i.qty}× ${esc(i.name)} — ${BRL(i.price_cents * i.qty)} <button class="btn-ghost btn-small" onclick="SALE_ITEMS.splice(${x},1);renderSaleItems()">remover</button></div>`).join('');
+  const sp = $('sv-split');
+  if (SALE_ITEMS.length) { sp.classList.remove('hidden'); sp.innerHTML = `💡 Desta venda: <strong>${BRL(r.cost)} é do negócio</strong> (custo, para repor o estoque) e <strong>${BRL(r.profit)} é seu</strong> (seu lucro${r.discount ? `, já com ${BRL(r.discount)} de desconto abatido do lucro` : ''}).`; }
+  else sp.classList.add('hidden');
+}
+function saleError(msg) { const er = $('sv-err'); er.textContent = msg; er.classList.remove('hidden'); }
+function saveSale() {
+  if (!SALE_ITEMS.length) return saleError('Adicione pelo menos um produto do estoque.');
+  const strategy = $('sv-strategy').value;
+  if (!STRATEGIES.includes(strategy)) return saleError('A estratégia de origem da venda é obrigatória.');
+  const saleType = $('sv-type').value;
+  for (const it of SALE_ITEMS) {
+    const p = S.products.find(x => x.id === it.productId);
+    if (!p) return saleError('Produto não encontrado no seu estoque.');
+    if (saleType === 'venda' && p.qty < it.qty) return saleError(`Estoque insuficiente de ${p.name} (tem ${p.qty}).`);
+  }
+  const discountCents = Math.round(Number($('sv-discount').value || 0) * 100);
+  const r = splitSale(SALE_ITEMS, discountCents);
+  const n = saleType === 'venda' ? Math.min(12, Math.max(1, Number($('sv-n').value) || 1)) : 1;
+  const deliveryDate = $('sv-delivery').value || today();
+  const clientName = $('sv-client').value.trim();
+  const clientWhatsapp = $('sv-wa').value.replace(/\D/g, '');
+  const sale = {
+    id: S.seq.sale++, items: SALE_ITEMS.map(i => ({ ...i })), client_name: clientName, client_whatsapp: clientWhatsapp,
+    strategy, sale_type: saleType, total_cents: r.total, cost_cents: r.cost, profit_cents: r.profit,
+    discount_cents: r.discount, payment: $('sv-pay').value, installments: n,
+    delivery_date: deliveryDate, date: today(), month: nowMonth()
+  };
+  S.sales.push(sale);
+  for (const it of sale.items) { const p = S.products.find(x => x.id === it.productId); if (p) p.qty -= it.qty; }
+  if (saleType === 'venda') {
+    if (n === 1) {
+      addCash(nowMonth(), 'venda', 'Venda #' + sale.id, r.total, r.cost, r.profit);
+    } else {
+      buildInstallments(r.total, r.cost, n).forEach(inst => {
+        S.installments.push({ id: S.seq.inst++, sale_id: sale.id, n: inst.n, amount_cents: inst.amount_cents, cost_part_cents: inst.cost_part_cents, profit_part_cents: inst.profit_part_cents, received: false, received_at: '' });
+      });
+    }
+    /* pós-venda 2+2+2 automático (só vendas reais, com cliente) */
+    if (clientName) {
+      const first = sale.items[0].name;
+      [['+2 dias', 2], ['+2 semanas', 14], ['+2 meses', 60]].forEach(([stage, days]) => {
+        S.followups.push({ id: S.seq.follow++, sale_id: sale.id, client_name: clientName, client_whatsapp: clientWhatsapp, product_name: first, stage, due_date: addDays(deliveryDate, days), done: false });
+      });
+    }
+  }
+  save(); loadSales();
+}
+function receiveInst(id) {
+  const inst = S.installments.find(i => i.id === id);
+  if (!inst || inst.received) return;
+  inst.received = true; inst.received_at = today();
+  addCash(nowMonth(), 'parcela', 'Parcela ' + inst.n + ' da venda #' + inst.sale_id, inst.amount_cents, inst.cost_part_cents, inst.profit_part_cents);
+  save(); loadSales();
+}
+
+/* ---------------- CAIXA ---------------- */
+const KIND_LABELS = { venda: 'Vendas à vista', parcela: 'Parcelas recebidas', bonus: 'Bônus Mary Kay', aula: 'Aulas de automaquiagem', outra_entrada: 'Outras entradas', despesa: 'Despesas', salario: 'Meu salário', reposicao: 'Reposição de estoque' };
+function loadCash() {
+  const month = nowMonth();
+  const entries = S.cash.filter(e => e.month === month);
+  const plan = planOf(month);
+  const salaryGoal = plan ? plan.salary_goal_cents : 0;
+  const salaryTaken = entries.filter(e => e.kind === 'salario').reduce((s, e) => s - e.amount_cents, 0);
+  const byKind = {};
+  entries.forEach(e => { byKind[e.kind] = (byKind[e.kind] || 0) + e.amount_cents; });
+  const inTotal = entries.filter(e => e.amount_cents > 0).reduce((s, e) => s + e.amount_cents, 0);
+  const outTotal = entries.filter(e => e.amount_cents < 0).reduce((s, e) => s - e.amount_cents, 0);
+  const salesEntries = entries.filter(e => e.kind === 'venda' || e.kind === 'parcela');
+  const sCost = salesEntries.reduce((s, e) => s + e.cost_part_cents, 0), sProfit = salesEntries.reduce((s, e) => s + e.profit_part_cents, 0);
+  const maxAbs = Math.max(1, ...Object.values(byKind).map(v => Math.abs(v)));
+  const launchedIds = S.fixedLaunches.filter(l => l.month === month).map(l => l.expense_id);
+  $('screen-cash').innerHTML = `
+  <div class="card"><h2>🏦 Meu salário</h2>
+    <p>Definido no planejamento: <strong>${BRL(salaryGoal)}</strong> · já retirado: <strong>${BRL(salaryTaken)}</strong></p>
+    <p><button class="btn-gold" onclick="takeSalary()">Retirar meu salário</button></p>
+    <p class="muted">Salário fixo todo mês: no mês forte, o que sobra fica de reserva; no mês fraco, a reserva te cobre. O restante do caixa é do negócio.</p></div>
+  <div class="card"><h2>📊 Panorama do mês</h2>
+    <p>Entradas: <strong>${BRL(inTotal)}</strong> · Saídas: <strong>${BRL(outTotal)}</strong> · Saldo do mês: <strong>${BRL(inTotal - outTotal)}</strong></p>
+    <p class="muted">Vendas de produtos: ${BRL(sCost + sProfit)} — sendo ${BRL(sCost)} do negócio (custo/reposição) e ${BRL(sProfit)} de lucro.</p>
+    ${Object.entries(byKind).length ? Object.entries(byKind).map(([k, v]) => `<div class="chart-row"><span class="nm">${KIND_LABELS[k] || k}</span><span class="chart-track ${v < 0 ? 'neg' : ''}"><i style="width:${Math.max(3, Math.round(Math.abs(v) / maxAbs * 100))}%"></i></span><span class="vl money">${BRL(v)}</span></div>`).join('') : '<p class="muted">Nenhum lançamento neste mês ainda.</p>'}
+  </div>
+  <div class="card"><h2>➕ Lançamento manual</h2>
+    <p class="muted">Venda de produto NÃO entra aqui: ela se registra na aba Vendas e cai no caixa sozinha, com custo e lucro separados. Aqui entram só valores integrais:</p>
+    <label>Tipo</label><select id="cx-kind"><option value="bonus">Bônus Mary Kay</option><option value="aula">Inscrição de aula de automaquiagem</option><option value="outra_entrada">Outra entrada</option><option value="despesa">Despesa variável</option></select>
+    <label>Descrição</label><input id="cx-label">
+    <label>Valor (R$)</label><input id="cx-amount" type="number" step="0.01">
+    <p><button class="btn" onclick="addCashManual()">Lançar</button></p>
+    <p id="cx-err" class="alert alert-bad hidden"></p>
+    <h3>Despesas fixas do negócio</h3>
+    ${S.fixedExpenses.map(f => `<div class="item">${esc(f.label)} (${esc(f.type)}) — ${BRL(f.amount_cents)} ${launchedIds.includes(f.id) ? '· ✓ lançada este mês' : `<button class="btn-gold btn-small" onclick="launchFixed(${f.id})">Lançar este mês</button>`} <button class="btn-ghost btn-small" onclick="delFixed(${f.id})">remover</button></div>`).join('')}
+    <div class="row"><input id="fx-label" placeholder="Ex.: internet"><input id="fx-amount" type="number" step="0.01" placeholder="R$"></div>
+    <label>Tipo</label><select id="fx-type"><option>internet</option><option>aluguel de sala</option><option>ferramentas/agendamento</option><option>transporte/gasolina</option><option>treinamentos</option><option>outras</option></select>
+    <p><button class="btn-ghost" onclick="addFixed()">Adicionar despesa fixa</button></p>
+  </div>
+  <div class="card"><h2>🎓 Educação financeira do seu negócio</h2>
+    <p class="muted">1. Separe o dinheiro pessoal do dinheiro do negócio.<br>2. Tenha um salário fixo — e respeite ele.<br>3. Reposição primeiro: o custo de cada venda volta pro estoque.<br>4. Monte sua reserva nos meses fortes.<br>5. Cuidado com cartão e parcelado: no parcelado, seu lucro só chega no fim.<br>6. Lucro de verdade é o que sobra depois do custo — não o total da venda.<br>7. Desconto sai do lucro, nunca do custo.</p></div>`;
+}
+function addCashManual() {
+  const allowed = { bonus: 'Bônus Mary Kay', aula: 'Inscrição de aula de automaquiagem', outra_entrada: 'Outra entrada', despesa: 'Despesa variável' };
+  const kind = $('cx-kind').value;
+  const err = $('cx-err');
+  if (!allowed[kind]) { err.textContent = 'Venda de produto se registra na aba Vendas — ela entra no caixa sozinha, com custo e lucro separados.'; err.classList.remove('hidden'); return; }
+  const amount = Math.round(Number($('cx-amount').value || 0) * 100);
+  if (!amount) { err.textContent = 'Informe o valor.'; err.classList.remove('hidden'); return; }
+  err.classList.add('hidden');
+  addCash(nowMonth(), kind, $('cx-label').value.trim() || allowed[kind], kind === 'despesa' ? -Math.abs(amount) : Math.abs(amount));
+  save(); loadCash();
+}
+function addFixed() {
+  const label = $('fx-label').value.trim();
+  const amount = Math.round(Number($('fx-amount').value || 0) * 100);
+  if (!label || !amount) { alert('Informe nome e valor da despesa fixa.'); return; }
+  S.fixedExpenses.push({ id: S.seq.fixed++, label, type: $('fx-type').value, amount_cents: amount });
+  save(); loadCash();
+}
+function delFixed(id) {
+  S.fixedExpenses = S.fixedExpenses.filter(f => f.id !== id);
+  S.fixedLaunches = S.fixedLaunches.filter(l => l.expense_id !== id);
+  save(); loadCash();
+}
+function launchFixed(id) {
+  const month = nowMonth();
+  const exp = S.fixedExpenses.find(f => f.id === id);
+  if (!exp) return;
+  if (S.fixedLaunches.some(l => l.expense_id === id && l.month === month)) { alert('Esta despesa já foi lançada neste mês.'); return; }
+  S.fixedLaunches.push({ expense_id: id, month });
+  addCash(month, 'despesa', 'Fixa: ' + exp.label, -exp.amount_cents);
+  save(); loadCash();
+}
+function takeSalary() {
+  const month = nowMonth();
+  const plan = planOf(month);
+  const goal = plan ? plan.salary_goal_cents : 0;
+  if (!goal) { alert('Defina o seu salário no planejamento do mês.'); return; }
+  const taken = S.cash.filter(e => e.month === month && e.kind === 'salario').reduce((s, e) => s - e.amount_cents, 0);
+  if (taken >= goal) { alert('Você já retirou o seu salário completo deste mês. O restante fica de reserva do negócio.'); return; }
+  addCash(month, 'salario', 'Meu salário', -(goal - taken));
+  save(); loadCash();
+}
+
+/* ---------------- ROTINA: pós-venda + agenda + Instagram + backup ---------------- */
+function nextMeetings() {
+  const meetings = [];
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  while (meetings.length < 4) {
+    if (d.getDay() === 1) meetings.push({ title: 'Reunião de Unidade', date: ymd(d), time: '18:45', fixed: 1 });
+    d.setDate(d.getDate() + 1);
+  }
+  return meetings;
+}
+function loadMore() {
+  const stagesMsg = {
+    '+2 dias': n => `Oi, ${n}! Passando pra saber como você está se sentindo com seu produto novo. Qualquer dúvida, me chama! 💖`,
+    '+2 semanas': n => `Oi, ${n}! Já faz duas semanas do seu produto — está gostando? Se precisar de alguma dica de uso, estou aqui!`,
+    '+2 meses': n => `Oi, ${n}! Seu produto já deve estar acabando… quer que eu separe a reposição pra você? 💄`
+  };
+  const t = today();
+  const followups = [...S.followups].sort((a, b) => (a.done - b.done) || (a.due_date < b.due_date ? -1 : 1));
+  const events = [...S.agenda].sort((a, b) => (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1);
+  const prof = S.profile || { name: '', city: '', objective: '', why: '' };
+  $('screen-more').innerHTML = `
+  <div class="card"><h2>💌 Pós-venda 2+2+2</h2>
+    ${followups.length ? followups.map(x => {
+      const first = (x.client_name || '').split(' ')[0];
+      const msg = encodeURIComponent((stagesMsg[x.stage] || stagesMsg['+2 dias'])(first));
+      const overdue = !x.done && x.due_date <= t;
+      return `<div class="item"><strong>${esc(x.client_name)}</strong> — ${esc(x.product_name)} · etapa ${esc(x.stage)} · ${esc(x.due_date)} ${x.done ? '· ✓ feito' : overdue ? '· ⚠️ atrasado' : ''}<br>
+      ${x.done ? '' : (x.client_whatsapp ? `<a class="wa" target="_blank" href="https://wa.me/${esc(x.client_whatsapp)}?text=${msg}">Enviar no WhatsApp</a> · ` : `<span class="muted">sem WhatsApp cadastrado · </span>`) + `<button class="btn-gold btn-small" onclick="doneFollow(${x.id})">Marcar feito</button>`}</div>`;
+    }).join('') : '<p class="muted">Nenhum pós-venda pendente. Eles nascem sozinhos a cada venda com cliente e data de entrega.</p>'}
+  </div>
+  <div class="card"><h2>🗓️ Agenda</h2>
+    <p class="alert alert-wine">🔒 <strong>Reunião de Unidade — toda segunda, 18:45.</strong> Compromisso fixo do time: não pode ser apagado.</p>
+    ${nextMeetings().map(m => `<div class="item">📅 ${m.date} · ${m.time} — <strong>${m.title}</strong> <span class="pill">FIXO DO TIME</span></div>`).join('')}
+    ${events.map(e => `<div class="item">📅 ${esc(e.date)} ${esc(e.time || '')} — ${esc(e.title)} <button class="btn-ghost btn-small" onclick="delEvent(${e.id})">apagar</button></div>`).join('')}
+    <label>Novo compromisso</label><input id="ag-title">
+    <div class="row"><input id="ag-date" type="date"><input id="ag-time" type="time"></div>
+    <p><button class="btn" onclick="addEvent()">Adicionar</button></p>
+    <p><button class="btn-ghost" onclick="editPlan()">Planejamento do mês</button></p>
+  </div>
+  <div class="card"><h2>📸 Instagram — comece pelo seu porquê</h2>
+    <p><strong>Meu porquê:</strong> ${prof.why ? esc(prof.why) : '<span class="muted">ainda não definido — preencha no seu perfil, aqui embaixo.</span>'}</p>
+    <p><strong>Objetivo:</strong> ${esc(prof.objective || '')}</p>
+    <p class="muted">Um único perfil, misturando vida pessoal e profissional — é a sua história que conecta. Checklist do perfil:</p>
+    <p class="muted">✓ Foto de perfil clara, do seu rosto<br>✓ Bio dizendo quem você ajuda e como<br>✓ Link do seu WhatsApp na bio<br>✓ Destaques: começo aqui · produtos · resultados · bastidores</p>
+    <h3>Planejamento de conteúdo</h3>
+    <p class="muted">Stories nos três turnos, nos horários de pico: <strong>7h45 · 12h15 · 19h30</strong> (2 + 2 + 2). Posts/reels: <strong>3 por semana</strong>. Sexta-feira, 17h: feche a semana e planeje a próxima.</p>
+  </div>
+  <div class="card"><h2>👤 Meu perfil (neste aparelho)</h2>
+    <label>Nome</label><input id="pf-name" value="${esc(prof.name)}">
+    <label>Cidade</label><input id="pf-city" value="${esc(prof.city)}">
+    <label>Objetivo</label>
+    <select id="pf-obj">${['Iniciante — foco em vendas', 'Crescendo — rumo à diretora', 'Diretora'].map(o => `<option ${o === prof.objective ? 'selected' : ''}>${o}</option>`).join('')}</select>
+    <label>Meu porquê (em uma frase)</label><input id="pf-why" value="${esc(prof.why)}">
+    <p><button class="btn-ghost" onclick="saveProfile()">Salvar perfil</button></p>
+  </div>
+  <div class="card"><h2>💾 Backup dos meus dados</h2>
+    <p class="muted">Seus dados ficam <strong>só neste aparelho</strong>. Exporte o backup de tempos em tempos e guarde o arquivo (pode mandar para o seu próprio WhatsApp/e-mail). Se trocar de celular ou limpar o navegador, importe o backup aqui para recuperar tudo.</p>
+    <p><button class="btn" onclick="exportBackup()">⬇️ Exportar backup (JSON)</button></p>
+    <label>Importar backup (arquivo JSON)</label><input id="bk-file" type="file" accept=".json,application/json">
+    <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
+    <p id="bk-msg" class="alert alert-wine hidden"></p>
+  </div>
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.0</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+}
+function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
+function addEvent() {
+  const title = $('ag-title').value.trim(), date = $('ag-date').value;
+  if (!title || !date) { alert('Informe título e data.'); return; }
+  S.agenda.push({ id: S.seq.agenda++, title, date, time: $('ag-time').value || '', fixed: 0 });
+  save(); loadMore();
+}
+function delEvent(id) {
+  const ev = S.agenda.find(e => e.id === id);
+  if (ev && ev.fixed) { alert('A reunião de unidade de segunda às 18:45 é fixa do time e não pode ser apagada.'); return; }
+  S.agenda = S.agenda.filter(e => e.id !== id);
+  save(); loadMore();
+}
+function saveProfile() {
+  const name = $('pf-name').value.trim(), city = $('pf-city').value.trim();
+  if (!name || !city) { alert('Nome e cidade são obrigatórios.'); return; }
+  S.profile = { name, city, objective: $('pf-obj').value, why: $('pf-why').value.trim() };
+  save(); loadMore();
+  $('hdr-user').textContent = name + ' · Time Karina Marafigo · versão individual (sem login)';
+  alert('Perfil salvo.');
+}
+
+/* ---------------- backup: exportar / importar ---------------- */
+function exportBackup() {
+  const payload = { app: 'crm-metodo-imparavel-individual', version: APP_VERSION, exportedAt: new Date().toISOString(), data: S };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'crm-imparavel-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function importBackup() {
+  const input = $('bk-file');
+  const msg = $('bk-msg');
+  const show = t => { msg.textContent = t; msg.classList.remove('hidden'); };
+  if (!input.files || !input.files[0]) { show('Escolha primeiro o arquivo de backup (JSON).'); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || parsed.app !== 'crm-metodo-imparavel-individual' || !parsed.data || typeof parsed.data !== 'object')
+        throw new Error('Arquivo inválido');
+      if (!confirm('Importar o backup vai SUBSTITUIR todos os dados atuais deste aparelho pelos dados do arquivo. Continuar?')) return;
+      const base = emptyState();
+      S = Object.assign(base, parsed.data, { seq: Object.assign(base.seq, (parsed.data && parsed.data.seq) || {}) });
+      save();
+      alert('Backup importado com sucesso! Seus dados foram restaurados.');
+      enterFlow(); go('more');
+    } catch (e) { show('Não consegui importar: o arquivo não é um backup válido do CRM Método IMPARÁVEL.'); }
+  };
+  reader.readAsText(input.files[0]);
+}
+
+/* ---------------- início ---------------- */
+enterFlow();
+</script>
+</body>
+</html>
