@@ -56,7 +56,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.0</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.1</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -112,7 +112,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
    CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
    Todos os dados ficam no localStorage deste aparelho.
    ===================================================================== */
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 const DB_KEY = 'crm_imparavel_individual_v1';
 
 /* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
@@ -242,6 +242,8 @@ function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSta
 function today() { return ymd(new Date()); }
 function nowMonth() { return today().slice(0, 7); }
 function addDays(dateStr, days) { const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + days); return ymd(d); }
+function addMonths(dateStr, months) { const d = new Date(dateStr + 'T12:00:00'); const day = d.getDate(); d.setMonth(d.getMonth() + months); if (d.getDate() < day) d.setDate(0); return ymd(d); }
+function fmtDateBR(dateStr) { if (!dateStr) return ''; const p = String(dateStr).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : dateStr; }
 function planOf(month) { return S.plans[month] || null; }
 function planClosed(month) { const p = planOf(month); return !!(p && p.closed_at); }
 function addCash(month, kind, label, amount, costPart = 0, profitPart = 0) {
@@ -403,7 +405,7 @@ function saveCheckin() {
 /* ---------------- ESTOQUE + importação de nota (XML com revisão) ---------------- */
 let INV_REVIEW = null; // itens aguardando revisão antes de entrar no estoque
 function loadStock() {
-  const tied = S.products.reduce((s, p) => s + p.qty * p.cost_cents, 0);
+  const tied = S.products.reduce((s, p) => s + ((p.value_cents != null) ? p.value_cents : p.qty * p.cost_cents), 0);
   $('screen-stock').innerHTML = `
   <div class="card"><h2>📦 Novo produto no estoque</h2>
     <label>Nome</label><input id="pr-name">
@@ -461,7 +463,9 @@ function parseNFeXML(text) {
     const name = g('xProd');
     const qty = Math.round(num(g('qCom')));
     if (!name || qty <= 0) continue;
-    items.push({ name, qty, cost_cents: Math.round(num(g('vUnCom')) * 100), price_cents: 0, points: 0, include: true });
+    const unitCost = Math.round(num(g('vUnCom')) * 100);
+    const lineTotal = Math.round(num(g('vProd')) * 100);
+    items.push({ name, qty, cost_cents: unitCost, price_cents: 0, points: 0, include: true, line_total_cents: lineTotal, orig_qty: qty, orig_cost_cents: unitCost });
   }
   return items;
 }
@@ -504,15 +508,20 @@ function confirmInvoiceReview() {
     const price = Math.round(Number($('rv-price-' + i).value || 0) * 100);
     const points = Number($('rv-points-' + i).value) || 0;
     if (!name || qty <= 0) return;
-    total += qty * cost; launched++;
+    /* total da linha: usa o vProd exato da nota quando qtd/custo não foram editados na revisão
+       (preserva centavos de custos com 3 casas decimais, ex.: R$ 2,167) */
+    const lineTotal = (it.line_total_cents != null && qty === it.orig_qty && cost === it.orig_cost_cents) ? it.line_total_cents : qty * cost;
+    total += lineTotal; launched++;
     const existing = S.products.find(p => p.name.toLowerCase() === name.toLowerCase());
     if (existing) {
-      existing.cost_cents = weightedAvgCost(existing.qty, existing.cost_cents, qty, cost);
+      const existingValue = (existing.value_cents != null) ? existing.value_cents : existing.qty * existing.cost_cents;
+      existing.cost_cents = Math.round((existingValue + lineTotal) / (existing.qty + qty)) || cost;
+      existing.value_cents = existingValue + lineTotal;
       existing.qty += qty;
       if (price > 0) existing.price_cents = price;
       if (points > 0) existing.points = points;
     } else {
-      S.products.push({ id: S.seq.product++, name, qty, cost_cents: cost, price_cents: price, points, expiry: '' });
+      S.products.push({ id: S.seq.product++, name, qty, cost_cents: cost, price_cents: price, points, expiry: '', value_cents: lineTotal });
     }
   });
   if (!launched) { alert('Nenhum item marcado para entrar.'); return; }
@@ -547,7 +556,7 @@ function loadSales() {
     <p id="sv-err" class="alert alert-bad hidden"></p>
   </div>
   <div class="card"><h2>🧾 A receber — vendas parceladas</h2>
-    ${open.length ? open.map(i => `<div class="item">Venda #${i.sale_id} · parcela ${i.n}: <strong>${BRL(i.amount_cents)}</strong><br><span class="muted">${BRL(i.cost_part_cents)} é do negócio (custo) · ${BRL(i.profit_part_cents)} é seu (lucro)</span><br><button class="btn-gold btn-small" onclick="receiveInst(${i.id})">Marcar como recebida</button></div>`).join('') : '<p class="muted">Nenhuma parcela em aberto. No parcelado, o custo entra primeiro e o seu lucro só chega na última parcela — por isso, evite vender fiado.</p>'}
+    ${open.length ? open.map(i => { const overdue = i.due_date && i.due_date < today(); return `<div class="item"><strong>${esc(i.client_name || 'Cliente')}</strong> — parcela ${i.n}${i.total_n ? ' de ' + i.total_n : ''} da venda #${i.sale_id}: <strong>${BRL(i.amount_cents)}</strong><br><span class="muted">${i.due_date ? 'Vence em ' + fmtDateBR(i.due_date) + ' · ' : ''}${BRL(i.cost_part_cents)} é do negócio (custo) · ${BRL(i.profit_part_cents)} é seu (lucro)</span><br>${overdue ? '⚠️ <strong>Atrasada</strong>' : '⏳ <strong>Pendente</strong>'}<br><button class="btn-gold btn-small" onclick="receiveInst(${i.id})">Marcar como recebida</button></div>`; }).join('') : '<p class="muted">Nenhuma parcela em aberto. No parcelado, o custo entra primeiro e o seu lucro só chega na última parcela — por isso, evite vender fiado.</p>'}
   </div>
   <div class="card"><h2>Últimas vendas</h2>
     ${last.length ? last.map(s => `<div class="item"><strong>#${s.id} ${esc(s.client_name || '')}</strong> — ${BRL(s.total_cents)} · custo ${BRL(s.cost_cents)} · lucro ${BRL(s.profit_cents)}<br><span class="muted">${esc(s.strategy)} · ${esc(s.sale_type)} · ${esc(s.date)}</span></div>`).join('') : '<p class="muted">Nenhuma venda registrada ainda.</p>'}
@@ -595,20 +604,20 @@ function saveSale() {
     delivery_date: deliveryDate, date: today(), month: nowMonth()
   };
   S.sales.push(sale);
-  for (const it of sale.items) { const p = S.products.find(x => x.id === it.productId); if (p) p.qty -= it.qty; }
+  for (const it of sale.items) { const p = S.products.find(x => x.id === it.productId); if (p) { p.qty -= it.qty; if (p.value_cents != null) p.value_cents = Math.max(0, p.value_cents - it.qty * it.cost_cents); if (p.qty === 0) p.value_cents = 0; } }
   if (saleType === 'venda') {
     if (n === 1) {
       addCash(nowMonth(), 'venda', 'Venda #' + sale.id, r.total, r.cost, r.profit);
     } else {
       buildInstallments(r.total, r.cost, n).forEach(inst => {
-        S.installments.push({ id: S.seq.inst++, sale_id: sale.id, n: inst.n, amount_cents: inst.amount_cents, cost_part_cents: inst.cost_part_cents, profit_part_cents: inst.profit_part_cents, received: false, received_at: '' });
+        S.installments.push({ id: S.seq.inst++, sale_id: sale.id, n: inst.n, total_n: n, client_name: clientName, due_date: addMonths(sale.date, inst.n - 1), amount_cents: inst.amount_cents, cost_part_cents: inst.cost_part_cents, profit_part_cents: inst.profit_part_cents, received: false, received_at: '' });
       });
     }
     /* pós-venda 2+2+2 automático (só vendas reais, com cliente) */
     if (clientName) {
       const first = sale.items[0].name;
-      [['+2 dias', 2], ['+2 semanas', 14], ['+2 meses', 60]].forEach(([stage, days]) => {
-        S.followups.push({ id: S.seq.follow++, sale_id: sale.id, client_name: clientName, client_whatsapp: clientWhatsapp, product_name: first, stage, due_date: addDays(deliveryDate, days), done: false });
+      [['+2 dias', addDays(deliveryDate, 2)], ['+2 semanas', addDays(deliveryDate, 14)], ['+2 meses', addMonths(deliveryDate, 2)]].forEach(([stage, due]) => {
+        S.followups.push({ id: S.seq.follow++, sale_id: sale.id, client_name: clientName, client_whatsapp: clientWhatsapp, product_name: first, stage, due_date: due, done: false });
       });
     }
   }
@@ -769,7 +778,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.0</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.1</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
