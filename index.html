@@ -62,10 +62,15 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 .stock-summary .stock-chip{cursor:pointer;font-family:inherit}
 .stock-summary .stock-chip.active{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor}
 .stock-badge.todos{background:var(--wine-soft);color:var(--wine);border:1px solid #d9c6c8}
+.suggest-wrap{position:relative}
+.suggest-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #e3d3d5;border-radius:12px;box-shadow:0 8px 24px rgba(74,20,32,.18);z-index:20;max-height:264px;overflow-y:auto;margin-top:4px}
+.suggest-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f0e3e4;padding:11px 12px;font-size:14px;color:inherit;cursor:pointer;font-family:inherit}
+.suggest-item:last-child{border-bottom:0}
+.suggest-item span{color:var(--muted);font-size:12.5px;white-space:nowrap;font-weight:700}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.3</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.4</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -122,7 +127,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
    CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
    Todos os dados ficam no localStorage deste aparelho.
    ===================================================================== */
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const DB_KEY = 'crm_imparavel_individual_v1';
 
 /* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
@@ -695,6 +700,27 @@ function catalogLookup(name) {
   }
   return best;
 }
+/* busca no catálogo para a LISTA SUSPENSA do cadastro manual: devolve os
+   produtos cujo nome contém TODAS as palavras digitadas (cada palavra casa
+   com o começo de uma palavra do nome, sem acento/caixa). Quem começa com o
+   texto digitado vem primeiro; dentro de cada grupo, ordem alfabética. */
+function catalogSearch(query, limit) {
+  const q = normalizeName(query);
+  if (q.length < 2) return [];
+  const qWords = q.split(' ').filter(Boolean);
+  if (!qWords.length) return [];
+  const max = limit || 12;
+  const starts = [], contains = [];
+  for (const item of CATALOG) {
+    const n = normalizeName(item.name);
+    const nWords = n.split(' ');
+    const ok = qWords.every(w => nWords.some(nw => nw.startsWith(w)) || n.includes(w));
+    if (!ok) continue;
+    if (n.startsWith(q)) starts.push(item); else contains.push(item);
+  }
+  const byName = (x, y) => x.name.localeCompare(y.name, 'pt-BR');
+  return starts.sort(byName).concat(contains.sort(byName)).slice(0, max);
+}
 /* aplica a sugestão do catálogo a um item { price_cents, points }:
    preenche preço só se estiver vazio/zero, e pontos só se estiverem
    vazios/zero E o catálogo tiver pontos verificados. Devolve o item
@@ -962,22 +988,36 @@ function sortByStockState(products) {
     (STOCK_STATE_ORDER[stockState(a[0].qty)] - STOCK_STATE_ORDER[stockState(b[0].qty)]) || (a[1] - b[1])
   ).map(([p]) => p);
 }
-/* cadastro manual: ao digitar o nome, sugere preço/pontos do catálogo
-   oficial — só preenche campo vazio/zero, nunca apaga o que ela digitou */
-function suggestFromCatalog() {
-  const entry = catalogLookup($('pr-name').value);
+/* cadastro manual: ao digitar o nome, abre a LISTA SUSPENSA com os produtos
+   do catálogo oficial que combinam (ex.: digitar "batom" lista os batons).
+   Ao tocar num item, nome/preço de venda/pontos preenchem sozinhos — ela só
+   coloca a quantidade e quanto pagou. Digitar livre (sem escolher) continua
+   valendo: ao salvar, o addProduct tenta a sugestão do catálogo pros campos
+   que ficarem vazios. */
+let PR_SUGGESTIONS = [];
+function hideSuggestions() { const box = $('pr-suggest'); if (box) { box.classList.add('hidden'); box.innerHTML = ''; } }
+function onProductNameInput() {
+  const box = $('pr-suggest');
+  if (!box) return;
+  PR_SUGGESTIONS = catalogSearch($('pr-name').value);
+  if (!PR_SUGGESTIONS.length) { hideSuggestions(); return; }
+  box.innerHTML = PR_SUGGESTIONS.map((it, i) => `<button type="button" class="suggest-item" onmousedown="pickSuggestion(${i})"><strong>${esc(it.name)}</strong><span>${BRL(it.price_cents)}${it.points != null ? ' · ' + it.points + ' pts' : ''}</span></button>`).join('');
+  box.classList.remove('hidden');
+}
+function pickSuggestion(i) {
+  const it = PR_SUGGESTIONS[i];
+  if (!it) return;
+  $('pr-name').value = it.name;
+  $('pr-price').value = (it.price_cents / 100).toFixed(2);
+  if (it.points != null) $('pr-points').value = it.points;
+  hideSuggestions();
   const hint = $('pr-catalog-hint');
-  if (!entry) { if (hint) hint.classList.add('hidden'); return; }
-  const priceEl = $('pr-price'), pointsEl = $('pr-points');
-  let filled = false;
-  if (priceEl && !(Number(priceEl.value) > 0)) { priceEl.value = (entry.price_cents / 100).toFixed(2); filled = true; }
-  if (pointsEl && !(Number(pointsEl.value) > 0) && entry.points != null) { pointsEl.value = entry.points; filled = true; }
   if (hint) {
-    hint.textContent = filled
-      ? '💡 Sugestão do catálogo oficial: ' + entry.name + ' — venda ' + BRL(entry.price_cents) + (entry.points != null ? ' · ' + entry.points + ' pts' : '') + '. Confira e ajuste se o seu preço for outro.'
-      : '💡 Catálogo oficial: ' + entry.name + ' — venda ' + BRL(entry.price_cents) + (entry.points != null ? ' · ' + entry.points + ' pts' : '') + '. Mantive o preço que você digitou.';
+    hint.textContent = '💡 Selecionado do catálogo oficial: ' + it.name + ' — venda ' + BRL(it.price_cents) + (it.points != null ? ' · ' + it.points + ' pts' : '') + '. Agora é só colocar a quantidade e quanto você pagou.';
     hint.classList.remove('hidden');
   }
+  const qty = $('pr-qty');
+  if (qty) { qty.focus(); qty.select(); }
 }
 function loadStock() {
   const tied = S.products.reduce((s, p) => s + ((p.value_cents != null) ? p.value_cents : p.qty * p.cost_cents), 0);
@@ -986,7 +1026,7 @@ function loadStock() {
   const visible = filterByStockState(ordered, STOCK_FILTER);
   $('screen-stock').innerHTML = `
   <div class="card"><h2>📦 Novo produto no estoque</h2>
-    <label>Nome</label><input id="pr-name" oninput="suggestFromCatalog()">
+    <label>Nome — digite e escolha do catálogo</label><div class="suggest-wrap"><input id="pr-name" autocomplete="off" placeholder="Ex.: batom, base, máscara…" oninput="onProductNameInput()" onfocus="onProductNameInput()" onblur="setTimeout(hideSuggestions, 200)"><div id="pr-suggest" class="suggest-list hidden"></div></div>
     <p id="pr-catalog-hint" class="muted hidden"></p>
     <div class="row"><div><label>Quantidade</label><input id="pr-qty" type="number" value="1"></div><div><label>Pontos</label><input id="pr-points" type="number" value="0"></div></div>
     <div class="row"><div><label>Custo — quanto pagou (R$)</label><input id="pr-cost" type="number" step="0.01"></div><div><label>Preço de venda (R$)</label><input id="pr-price" type="number" step="0.01"></div></div>
@@ -1011,12 +1051,20 @@ function loadStock() {
 function addProduct() {
   const name = $('pr-name').value.trim();
   if (!name) { alert('O produto precisa de nome.'); return; }
+  let priceCents = Math.round(Number($('pr-price').value || 0) * 100);
+  let points = Number($('pr-points').value) || 0;
+  /* nome digitado livre, sem escolher da lista: tenta completar preço/pontos
+     pelo catálogo oficial, só nos campos que ficaram vazios */
+  if (!priceCents || !points) {
+    const sug = applyCatalogSuggestion({ name, price_cents: priceCents, points });
+    priceCents = sug.price_cents; points = sug.points;
+  }
   S.products.push({
     id: S.seq.product++, name,
     qty: Number($('pr-qty').value) || 0,
     cost_cents: Math.round(Number($('pr-cost').value || 0) * 100),
-    price_cents: Math.round(Number($('pr-price').value || 0) * 100),
-    points: Number($('pr-points').value) || 0,
+    price_cents: priceCents,
+    points: points,
     expiry: $('pr-expiry').value || ''
   });
   save(); loadStock();
@@ -1363,7 +1411,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.3</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.4</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
