@@ -53,10 +53,19 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 .chart-track i{display:block;height:100%;background:linear-gradient(90deg,var(--wine),var(--gold))}
 .chart-track.neg i{background:linear-gradient(90deg,var(--bad),#e08a84)}
 .version-seal{display:inline-block;background:var(--gold);color:var(--wine-deep);border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+.stock-badge{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;margin-right:6px;vertical-align:middle;white-space:nowrap}
+.stock-badge.zerado{background:#fdecea;color:var(--bad);border:1px solid #f3c1bd}
+.stock-badge.baixo{background:#fdf3d3;color:#8a6d00;border:1px solid #ecd27a}
+.stock-badge.saudavel{background:#e8f5ec;color:var(--ok);border:1px solid #bfe3cc}
+.stock-summary{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.stock-summary .stock-badge{font-size:12px;padding:4px 11px}
+.stock-summary .stock-chip{cursor:pointer;font-family:inherit}
+.stock-summary .stock-chip.active{box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor}
+.stock-badge.todos{background:var(--wine-soft);color:var(--wine);border:1px solid #d9c6c8}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.2</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.3</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -113,7 +122,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
    CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
    Todos os dados ficam no localStorage deste aparelho.
    ===================================================================== */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const DB_KEY = 'crm_imparavel_individual_v1';
 
 /* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
@@ -205,6 +214,500 @@ function weightedAvgCost(existingQty, existingCostCents, addQty, addCostCents) {
   const q = existingQty + addQty;
   if (!q) return addCostCents;
   return Math.round((existingQty * existingCostCents + addQty * addCostCents) / q);
+}
+/* ---- v1.3: estado visual do estoque (regra da Karina) ----
+   0 un = ZERADO (vermelho) · 1 un = BAIXO (âmbar) · 2+ un = SAUDÁVEL (verde) */
+function stockState(qty) {
+  const q = Math.round(Number(qty) || 0);
+  if (q <= 0) return 'zerado';
+  if (q === 1) return 'baixo';
+  return 'saudavel';
+}
+const STOCK_STATE_ORDER = { zerado: 0, baixo: 1, saudavel: 2 };
+const STOCK_STATE_LABEL = { zerado: '🔴 Zerado', baixo: '🟡 Baixo', saudavel: '🟢 Saudável' };
+/* contadores dos três estados para o resumo no topo da tela de Estoque */
+function stockSummary(products) {
+  const sum = { zerado: 0, baixo: 0, saudavel: 0 };
+  for (const p of (products || [])) sum[stockState(p.qty)]++;
+  return sum;
+}
+/* filtro dos contadores da tela de Estoque (v1.3): devolve só os produtos do
+   estado pedido; filtro vazio ou 'todos' devolve a lista inteira.
+   Não muta a lista original. */
+function filterByStockState(products, filter) {
+  const list = products || [];
+  if (!filter || filter === 'todos') return list.slice();
+  return list.filter(p => stockState(p.qty) === filter);
+}
+/* ---- v1.3: catálogo embutido (preço de venda e pontos OFICIAIS) ----
+   Serve SÓ como sugestão editável: pré-preenche preço/pontos na revisão da
+   nota e no cadastro manual quando o campo está vazio/zero — nunca
+   sobrescreve um valor que a consultora digitou.
+   Catálogo completo extraído do Pedido Online oficial em 29/12/2026
+   (419 produtos distintos, sem duplicados).
+   points = null nos itens sem pontos (amostras e materiais de Seção 2 têm
+   0 pontos na origem — nada a sugerir) e onde o valor não foi verificado. */
+const CATALOG = [
+  { name: "Base Líquida Matte Mary Kay At Play® Very Light (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Deep (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light To Medium (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Medium (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Medium To Deep (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light Tan (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Deep Tan (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Dark Tan (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base TimeWise 3D® Ivory C100", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C130 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C140 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige N150 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige W160 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C170 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige W180 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige N190 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige N200 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige N210 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C220 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Ivory C110 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W100 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W110 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W120 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W130 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W140 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze W150 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze C160 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze C170 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Bronze C180 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Ivory W130 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Ivory N140 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Ivory N160 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Ivory W150 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige W100 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C110 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Beige C120 (Matte)", price_cents: 8290, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Light 2 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 10 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Deep 2 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Deep 3 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Deep 6 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Deep 11 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Deep 15 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Light 4 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Light 5 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Light 7 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 1 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 2 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 6 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 8 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Luminosa Medium 9 (Luminoso)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 1 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 3 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 4 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 5 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 6 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 7 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 8 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 9 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 10 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 11 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 12 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 2 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 1 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 2 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 3 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 4 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 6 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 7 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 8 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 10 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 11 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 13 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 3 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Deep 15 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 4 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 5 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 6 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Light 7 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 1 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Base TimeWise 3D® Matte Medium 2 (Matte)", price_cents: 8490, points: 32 },
+  { name: "Blush em Stick Mary Kay® Kind Spirit", price_cents: 12590, points: 52 },
+  { name: "Blush em Stick Mary Kay® Spark Change", price_cents: 12590, points: 52 },
+  { name: "Blush Líquido Mary Kay At Play® Coral Sorbet", price_cents: 4990, points: 20 },
+  { name: "Blush Líquido Mary Kay At Play® Pink Gelato", price_cents: 4990, points: 20 },
+  { name: "Blush Mary Kay ChromaFusion® Wineberry (Cintilante)", price_cents: 4750, points: 15 },
+  { name: "Blush Mary Kay ChromaFusion® Rosy Nude (Matte)", price_cents: 4750, points: 15 },
+  { name: "Blush Mary Kay ChromaFusion® Shy Blush (Cintilante)", price_cents: 4750, points: 15 },
+  { name: "Blush Mary Kay ChromaFusion® Rogue Rose (Cintilante)", price_cents: 4750, points: 15 },
+  { name: "Blush Mary Kay ChromaFusion® Juicy Peach (Cintilante)", price_cents: 5590, points: 18 },
+  { name: "Blush Mary Kay ChromaFusion® Golden Copper (Cintilante)", price_cents: 4750, points: 15 },
+  { name: "CC Cream Facial Mary Kay® - FPS15 Very Light", price_cents: 8990, points: 26 },
+  { name: "CC Cream Facial Mary Kay® - FPS15 Light", price_cents: 8990, points: 26 },
+  { name: "CC Cream Facial Mary Kay® - FPS15 Medium", price_cents: 8990, points: 26 },
+  { name: "CC Cream Facial Mary Kay® - FPS15 Deep", price_cents: 8990, points: 26 },
+  { name: "Corretivo para Área dos Olhos Mary Kay® Yellow", price_cents: 4990, points: 16 },
+  { name: "Corretivo Perfecting Mary Kay® Very Light", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Light To Medium", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Medium", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Medium To Deep", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Deep", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Light", price_cents: 7290, points: 20 },
+  { name: "Corretivo Perfecting Mary Kay® Very Deep", price_cents: 7290, points: 20 },
+  { name: "Duo Blush Mary Kay® Glowing Peach (Cintilante)", price_cents: 5790, points: 17 },
+  { name: "Duo Blush Mary Kay® Perfect Pink (Cintilante)", price_cents: 5790, points: 17 },
+  { name: "Duo Pó Bronzeador Mary Kay®", price_cents: 5790, points: 17 },
+  { name: "Lenços Demaquilantes Mary Kay®", price_cents: 3690, points: 11 },
+  { name: "Corretivo Multibenefícios Mary Kay® Very Light", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Light", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Medium", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Medium Deep", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Light To Medium", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Deep", price_cents: 5590, points: 15 },
+  { name: "Corretivo Multibenefícios Mary Kay® Light To Deep", price_cents: 5590, points: 15 },
+  { name: "Corretivo para Área dos Olhos Mary Kay® Pêssego", price_cents: 5590, points: 15 },
+  { name: "Pó Facial Multifuncional Mary Kay®", price_cents: 7590, points: 24 },
+  { name: "Pó Contorno Mary Kay ChromaFusion® Candlelight (Matte)", price_cents: 4750, points: 15 },
+  { name: "Pó Contorno Mary Kay ChromaFusion® Golden Sand (Matte)", price_cents: 4750, points: 15 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Light 2", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Light 3", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Light 4", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Light 5", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Medium 6", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Medium 9", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Medium 10", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Medium 13", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Deep 2", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Deep 4", price_cents: 7890, points: 26 },
+  { name: "Pó Finalizador Acetinado Mary Kay® Light 1", price_cents: 7890, points: 26 },
+  { name: "Pó Iluminador Mary Kay ChromaFusion® Honey Glow", price_cents: 4750, points: 15 },
+  { name: "Pó Iluminador Mary Kay ChromaFusion® Candlelight", price_cents: 4750, points: 15 },
+  { name: "Pó Iluminador Mary Kay ChromaFusion® Glazed", price_cents: 5590, points: 18 },
+  { name: "Pó Iluminador Mary Kay ChromaFusion® Moonlit Glow", price_cents: 4750, points: 15 },
+  { name: "Pó Solto Translúcido Mary Kay®", price_cents: 8990, points: 21 },
+  { name: "Primer Facial Fixador FPS 15 Mary Kay®", price_cents: 8990, points: 29 },
+  { name: "Sombra & Blush Em Creme At Play® 10g Dark Rouge (Matte)", price_cents: 4590, points: 20 },
+  { name: "Sombra & Blush Em Creme At Play® 10g Mauve Pink (Matte)", price_cents: 4590, points: 20 },
+  { name: "Spray Fixador de Maquiagem Mary Kay®", price_cents: 14990, points: 45 },
+  { name: "Bálsamo Labial Mary Kay® Pink Shine", price_cents: 3990, points: 17 },
+  { name: "Bálsamo Labial Mary Kay® Berry Shine", price_cents: 3990, points: 17 },
+  { name: "Bálsamo Labial Mary Kay® Nude Shine", price_cents: 3990, points: 17 },
+  { name: "Bálsamo Labial Mary Kay® Red Shine", price_cents: 3990, points: 17 },
+  { name: "Batom Cremoso Mary Kay® Red Carpet", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Golden Nude", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Honey", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Rich Cocoa", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Warm Pink", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Rose Wine", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Pink Pop", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Coral Pop", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Berry Pop", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Pink Delight", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Berry Delight", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Rose Delight", price_cents: 5790, points: 24 },
+  { name: "Batom Cremoso Mary Kay® Coral Delight", price_cents: 5790, points: 24 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Berry Strong", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Plum Shy", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Taupe That", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Red Alert", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Spiced", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Coral Glow", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Sweet Rose", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Warm Nude", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Petal Pink", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Coral Blush", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Berry Blush", price_cents: 4990, points: 22 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Nude Blush", price_cents: 4990, points: 22 },
+  { name: "Batom Matte Mary Kay® Powerful Pink", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Mauve Moment", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Poppy Please", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Rich Truffle", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Red Stiletto", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Natural", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Crushed Berry", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Raspberry Ice", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Scarlet Red", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Hot Pink", price_cents: 6190, points: 29 },
+  { name: "Batom Matte Mary Kay® Berry Red", price_cents: 6190, points: 29 },
+  { name: "Brilho Labial Mary Kay Unlimited® Cherry Red", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Lilac Love", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Rose Noir", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Beach Bronze", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Fancy Coral", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Nude Blush", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Pink Ballerina", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Sheer Illusion", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Tawny Nude", price_cents: 5990, points: 19 },
+  { name: "Brilho Labial Mary Kay Unlimited® Unique Mauve", price_cents: 5990, points: 19 },
+  { name: "Lápis Retrátil Labial Mary Kay® Rose", price_cents: 3890, points: 15 },
+  { name: "Lápis Retrátil Labial Mary Kay® Pink", price_cents: 3890, points: 15 },
+  { name: "Lápis Retrátil Labial Mary Kay® Berry", price_cents: 3890, points: 15 },
+  { name: "Lápis Retrátil Labial Mary Kay® Coral", price_cents: 3890, points: 15 },
+  { name: "Lápis Retrátil Labial Mary Kay® Natural", price_cents: 3890, points: 15 },
+  { name: "Lápis Retrátil Labial Mary Kay® Nude", price_cents: 3890, points: 15 },
+  { name: "Mary Kay Lip Butter Mary Kay® Pink", price_cents: 10990, points: 45 },
+  { name: "Mary Kay Lip Butter Mary Kay® Beige", price_cents: 10990, points: 45 },
+  { name: "Delineador Líquido Em Caneta à Prova d’Água Black", price_cents: 6990, points: 32 },
+  { name: "Delineador Líquido Matte Mary Kay At Play® Preto (Matte)", price_cents: 4990, points: 19 },
+  { name: "Delineador Retrátil de Precisão para Sobrancelhas Dark Blonde", price_cents: 6290, points: 29 },
+  { name: "Delineador Retrátil de Precisão para Sobrancelhas Brunette", price_cents: 6290, points: 29 },
+  { name: "Delineador Retrátil de Precisão para Sobrancelhas Dark Brunette", price_cents: 6290, points: 29 },
+  { name: "Duo de Sombras Mary Kay At Play® Choco Espresso", price_cents: 4990, points: 23 },
+  { name: "Duo de Sombras Mary Kay At Play® Gold Star", price_cents: 4990, points: 23 },
+  { name: "Duo de Sombras Mary Kay At Play® Rosy Plum", price_cents: 4990, points: 23 },
+  { name: "Duo de Sombras Mary Kay At Play® - Totally Taupe Matcha Latte (Cintilante)", price_cents: 4990, points: 23 },
+  { name: "Duo de Sombras Mary Kay At Play® - Totally Taupe Rustic Rose (Matte)", price_cents: 4990, points: 23 },
+  { name: "Duo de Sombras Mary Kay At Play® - Totally Taupe Totally Taupe (Matte)", price_cents: 4990, points: 23 },
+  { name: "Gel Fixador para Sobrancelhas Mary Kay® Incolor (Natural)", price_cents: 4990, points: 20 },
+  { name: "Lápis Duo de Sobrancelha Mary Kay At Play® True Brown", price_cents: 3590, points: 19 },
+  { name: "Lápis Duo de Sobrancelha Mary Kay At Play® Cool Blonde", price_cents: 3590, points: 19 },
+  { name: "Lápis Para os Olhos Mary Kay At Play® - Matte Black (Matte) Matte Beige (Matte)", price_cents: 3590, points: 15 },
+  { name: "Lápis Para os Olhos Mary Kay At Play® - Matte Black (Matte) Matte Black (Matte)", price_cents: 3590, points: 15 },
+  { name: "Lápis Retrátil para os Olhos à Prova D'Água Mary Kay Amethyst (Cintilante)", price_cents: 5790, points: 18 },
+  { name: "Lápis Retrátil para os Olhos à Prova D'Água Mary Kay Black (Matte)", price_cents: 5790, points: 18 },
+  { name: "Lápis Retrátil para os Olhos à Prova D'Água Mary Kay Blue (Matte)", price_cents: 5790, points: 18 },
+  { name: "Lápis Retrátil para os Olhos à Prova D'Água Mary Kay Brown (Matte)", price_cents: 5790, points: 18 },
+  { name: "Lápis Retrátil para os Olhos à Prova D'Água Mary Kay Copper (Cintilante)", price_cents: 5790, points: 18 },
+  { name: "Mary Kay At Play® Sombra Primer 2 em 1 Brownie", price_cents: 4390, points: 18 },
+  { name: "Mary Kay At Play® Sombra Primer 2 em 1 Sweet Honey", price_cents: 4390, points: 18 },
+  { name: "Mary Kay Lash Love Fanorama® Máscara para Cílios Definição e Lift", price_cents: 8590, points: 31 },
+  { name: "Máscara de Cílios Great Heights® Preto", price_cents: 8590, points: 31 },
+  { name: "Máscara de Cílios Great Heights® Á Prova D'Água Mary Kay Black", price_cents: 8790, points: 31 },
+  { name: "Máscara em Gel para Sobrancelhas Blonde", price_cents: 7590, points: 29 },
+  { name: "Máscara em Gel para Sobrancelhas Dark Blonde", price_cents: 7590, points: 29 },
+  { name: "Máscara em Gel para Sobrancelhas Dark Brunette", price_cents: 7590, points: 29 },
+  { name: "Máscara para Cílios Lash Intensity™ Preto", price_cents: 8990, points: 31 },
+  { name: "Máscara para Cílios Lash Love Preto", price_cents: 7190, points: 25 },
+  { name: "Paleta de Sombras Mary Kay® Inner Fire", price_cents: 24620, points: 63 },
+  { name: "Paleta de Sombras Mary Kay® Outer Glow", price_cents: 24620, points: 63 },
+  { name: "Sombra & Blush Em Creme At Play® 10g - Dark Rouge Dark Rouge (Matte)", price_cents: 4590, points: 20 },
+  { name: "Sombra & Blush Em Creme At Play® 10g - Mauve Pink Mauve Pink (Matte)", price_cents: 4590, points: 20 },
+  { name: "Sombra em Stick Glitter Copper Nova", price_cents: 9990, points: 29 },
+  { name: "Sombra em Stick Glitter Golden Sunrise", price_cents: 9990, points: 29 },
+  { name: "Sombra em Stick Glitter Radiant Bronze", price_cents: 9990, points: 29 },
+  { name: "Sombra Mary Kay Chromafusion® – Cintilante Golden Mauve (Cintilante)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Cintilante Crystalline (Cintilante)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Cintilante Rose Gold (Cintilante)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Cintilante Shiny Penny (Cintilante)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Biscotti (Matte)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Cinnabar (Matte)", price_cents: 3590, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Espresso (Matte)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Hazelnut", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Merlot (Matte)", price_cents: 3990, points: 11 },
+  { name: "Sombra Mary Kay Chromafusion® – Matte Onyx (Matte)", price_cents: 3990, points: 11 },
+  { name: "Ultimate Máscara para Cílios Mary Kay®", price_cents: 7590, points: 25 },
+  { name: "Esponja Facial Mary Kay®", price_cents: 1590, points: 5 },
+  { name: "Estojo Compacto Mary Kay® (Mini)", price_cents: 5190, points: 17 },
+  { name: "Estojo Compacto Mary Kay®", price_cents: 5990, points: 21 },
+  { name: "Mini Estojo de Viagem Mary Kay®", price_cents: 3590, points: 9 },
+  { name: "Pincel Aplique de Maquiagem Mary Kay® - Pincel para Base Líquida", price_cents: 6490, points: 25 },
+  { name: "Pincel de Precisão Mary Kay® para Olhos", price_cents: 3490, points: 11 },
+  { name: "Pincel Facial para Retoque Mary Kay®", price_cents: 6990, points: 22 },
+  { name: "Pincel Pó Facial Mary Kay®", price_cents: 6990, points: 26 },
+  { name: "Pincel para Blush Mary Kay®", price_cents: 8990, points: 26 },
+  { name: "Pincel para Corretivo Mary Kay®", price_cents: 3490, points: 11 },
+  { name: "Pincel para Pó Facial Mary Kay®", price_cents: 6490, points: 25 },
+  { name: "Pincel para Sombra Mary Kay®", price_cents: 3990, points: 13 },
+  { name: "Perfect Palette Mary Kay®", price_cents: 9990, points: 24 },
+  { name: "Kit Microdermoabrasão TimeWise®", price_cents: 22470, points: 98 },
+  { name: "Microdermoabrasão Passo 1 - Refinar TimeWise®", price_cents: 12750, points: 51 },
+  { name: "Microdermoabrasão Passo 2 - Restaurar TimeWise®", price_cents: 11750, points: 47 },
+  { name: "Serum Facial Renovador C+E TimeWise®", price_cents: 17890, points: 63 },
+  { name: "Tônico Suavizante Hidratante TimeWise®", price_cents: 10100, points: 26 },
+  { name: "Creme para a Área dos Olhos TimeWise 3D®", price_cents: 8690, points: 52 },
+  { name: "Gel/Creme de Limpeza 4 em 1 TimeWise 3D® Pele Mista ou Oleosa", price_cents: 7990, points: 37 },
+  { name: "Gel/Creme de Limpeza 4 em 1 TimeWise 3D® Pele Normal ou Seca", price_cents: 7990, points: 37 },
+  { name: "Gel de Recuperação Noturna TimeWise 3D®", price_cents: 13490, points: 54 },
+  { name: "Hidratante Antioxidante TimeWise 3D® Pele Mista ou Oleosa", price_cents: 10990, points: 52 },
+  { name: "Hidratante Antioxidante TimeWise 3D® Pele Normal ou Seca", price_cents: 10990, points: 52 },
+  { name: "Kit Básico TimeWise 3D® Pele Mista ou Oleosa", price_cents: 15990, points: 74 },
+  { name: "Kit Básico TimeWise 3D® Pele Normal ou Seca", price_cents: 15990, points: 74 },
+  { name: "Kit Dia + Noite TimeWise 3D®", price_cents: 21880, points: 92 },
+  { name: "Loção Diurna TimeWise 3D® - FPS 30 Pele Normal ou Seca", price_cents: 8390, points: 38 },
+  { name: "Sistema Avançado TimeWise 3D® Pele Mista ou Oleosa", price_cents: 32690, points: 174 },
+  { name: "Sistema Avançado TimeWise 3D® Pele Normal ou Seca", price_cents: 32690, points: 174 },
+  { name: "Sistema Completo TimeWise 3D® Pele Mista ou Oleosa", price_cents: 37150, points: 200 },
+  { name: "Sistema Completo TimeWise 3D® Pele Normal ou Seca", price_cents: 37150, points: 200 },
+  { name: "Óleo Nutritivo Mary Kay®", price_cents: 12590, points: 58 },
+  { name: "Água Micelar Mary Kay®", price_cents: 5990, points: 25 },
+  { name: "Demaquilante para a Área dos Olhos Mary Kay®", price_cents: 9890, points: 36 },
+  { name: "Esfoliante Facial Mary Kay®", price_cents: 5300, points: 24 },
+  { name: "Gel de Limpeza Facial Matificante Pele Mista ou Oleosa Mary Kay®", price_cents: 4790, points: 17 },
+  { name: "Hidratante Facial Matificante Pele Mista ou Oleosa Mary Kay®", price_cents: 5800, points: 26 },
+  { name: "Lenços de Papel Antibrilho Mary Kay®", price_cents: 3690, points: 17 },
+  { name: "Protetor Solar Facial Mary Kay® FPS 50", price_cents: 8690, points: 52 },
+  { name: "Sistema Facial Mary Kay®", price_cents: 15550, points: 61 },
+  { name: "Tônico Facial Mary Kay®", price_cents: 5800, points: 26 },
+  { name: "Creme Diurno TimeWise Repair Volu-Firm® com FPS 30", price_cents: 26590, points: 57 },
+  { name: "Creme para a Área dos Olhos TimeWise Repair Volu-Firm®", price_cents: 17190, points: 69 },
+  { name: "Espuma de Limpeza TimeWise Repair Volu-Firm®", price_cents: 11890, points: 69 },
+  { name: "Kit Creme Diurno e Noturno TimeWise Repair Volu-Firm®", price_cents: 50290, points: 114 },
+  { name: "Mary Kay TimeWise Repair Volu-Firm® Night Treatment", price_cents: 26590, points: 57 },
+  { name: "Peeling Facial Renovador em Gel TimeWise Repair®", price_cents: 27290, points: 96 },
+  { name: "Preenchedor para Rugas TimeWise Repair Volu-Firm®", price_cents: 15290, points: 69 },
+  { name: "Sérum Lifting Avançado TimeWise Repair Volu-Firm®", price_cents: 23490, points: 74 },
+  { name: "Sistema TimeWise Repair Volu-Firm®", price_cents: 101490, points: 299 },
+  { name: "Loção Facial Restauradora de Barreira 1:1:3, 29ml / Clinical Solutions Barrier Restore", price_cents: 26300, points: 98 },
+  { name: "Corretor de Tom Ácido Ferúlico + Niacinamida Clinical Solutions®", price_cents: 15980, points: 74 },
+  { name: "Hidratante AH + Ceramida Clinical Solutions®", price_cents: 15980, points: 74 },
+  { name: "Peeling PHA + AHA Clinical Solutions®", price_cents: 15980, points: 74 },
+  { name: "Redutor de Linha C + Resveratrol Clinical Solutions®", price_cents: 15980, points: 74 },
+  { name: "Retinol 0.3 Clinical Solutions®", price_cents: 29990, points: 113 },
+  { name: "Creme Secativo Clear Proof®", price_cents: 7990, points: 35 },
+  { name: "Gel de Limpeza Clear Proof®", price_cents: 7690, points: 20 },
+  { name: "Hidratante sem Óleo Clear Proof®", price_cents: 8290, points: 30 },
+  { name: "Kit Antiacne Clear Proof®", price_cents: 23070, points: 90 },
+  { name: "Máscara Detox Clear Proof®", price_cents: 9390, points: 35 },
+  { name: "Tônico Clear Proof®", price_cents: 8690, points: 25 },
+  { name: "Creme Para Barbear e Pós Barba 2 em 1 MKMen®, 127gr", price_cents: 6590, points: 26 },
+  { name: "Gel de Limpeza Facial MKMen®, 133gr", price_cents: 6190, points: 22 },
+  { name: "Hidratante Antioxidante MKMen®, 88gr", price_cents: 10190, points: 45 },
+  { name: "Sistema de Cuidados com a Barba e Pele MKMen®", price_cents: 21790, points: 93 },
+  { name: "Bálsamo para os Lábios Satin Lips® Karité Chá Branco & Citrus", price_cents: 5490, points: 25 },
+  { name: "Esfoliante para os Lábios Satin Lips® Karité Chá Branco & Citrus", price_cents: 4790, points: 25 },
+  { name: "Kit Lábios de Seda Satin Lips® Karité Chá Branco & Citrus", price_cents: 9280, points: 50 },
+  { name: "Cartela de Adesivos K-Beauty", price_cents: 1590, points: null },
+  { name: "Flyer K-Beauty Pack 3 Unidades", price_cents: 290, points: null },
+  { name: "Balm de Limpeza Mary Kay", price_cents: 27490, points: 98 },
+  { name: "Gel Hidratante de Colágeno", price_cents: 20590, points: 75 },
+  { name: "Máscaras Faciais em Patch de Gel de Caracol", price_cents: 30490, points: 110 },
+  { name: "Pincel Aplicador de Máscara Facial Mary Kay®", price_cents: 4150, points: 15 },
+  { name: "Kit Pele Iluminada Mary Kay®", price_cents: 33870, points: 137 },
+  { name: "Amostra Confidently You Deo Parfum", price_cents: 160, points: null },
+  { name: "At Play Pink Deo Colônia", price_cents: 10590, points: 33 },
+  { name: "Black Diamonds Deo Colônia", price_cents: 13990, points: 61 },
+  { name: "Embrace for Her Deo Colônia", price_cents: 12990, points: 61 },
+  { name: "Hello Brilliant Deo Colônia", price_cents: 10590, points: 38 },
+  { name: "If You Believe Deo Colônia", price_cents: 15490, points: 58 },
+  { name: "Live Fearlessly Deo Parfum", price_cents: 17990, points: 94 },
+  { name: "Love Fearlessly Deo Parfum 50ml", price_cents: 17990, points: 94 },
+  { name: "Mary Kay Blush Scent Deo Parfum", price_cents: 10990, points: 52 },
+  { name: "Mary Kay Garden Scent Deo Parfum", price_cents: 9290, points: 43 },
+  { name: "Mary Kay Joy Emotion Scent Deo Parfum 50ml", price_cents: 11990, points: 57 },
+  { name: "Mary Kay Velvet Emotion Scent Deo Parfum 50ml", price_cents: 10990, points: 52 },
+  { name: "Modern Charm Glam Deo Parfum", price_cents: 15690, points: 72 },
+  { name: "Modern Charm Deo Parfum", price_cents: 15690, points: 72 },
+  { name: "Modern Charm Deo Parfum 10ml", price_cents: 4290, points: 10 },
+  { name: "Pink Diamonds Intense Deo Parfum 60ml", price_cents: 14990, points: 72 },
+  { name: "True Passion L'Eau Deo Colônia", price_cents: 14490, points: 49 },
+  { name: "True Passion Deo Colônia", price_cents: 14490, points: 49 },
+  { name: "Authentic Hero Bold Deo Colônia", price_cents: 14690, points: 72 },
+  { name: "Authentic Hero Style Deo Colônia 100ml", price_cents: 14690, points: 72 },
+  { name: "Magnetic Passion Edge Deo Colônia", price_cents: 18990, points: 74 },
+  { name: "Magnetic Passion Deo Colônia", price_cents: 18990, points: 74 },
+  { name: "Magnetic Passion Edge Deo Colônia 10ml", price_cents: 4290, points: 10 },
+  { name: "Upscale Black Deo Colônia", price_cents: 14990, points: 55 },
+  { name: "Upscale Gentleman Deo Colônia", price_cents: 13590, points: 55 },
+  { name: "Amostra At Play Pink Deo Colônia", price_cents: 160, points: null },
+  { name: "Amostra Authentic Hero Bold Deo Colônia", price_cents: 160, points: null },
+  { name: "Amostra Mary Kay Garden Scent Deo Parfum", price_cents: 160, points: null },
+  { name: "Amostra Mary Kay Joy Emotion Scent Deo Parfum", price_cents: 160, points: null },
+  { name: "Kit de Amostras de Fragrância", price_cents: 750, points: null },
+  { name: "Deo Hidratante para as Mãos Satin Hands® Sem Fragrância", price_cents: 4890, points: 24 },
+  { name: "Kit Satin Body Karité", price_cents: 20070, points: 60 },
+  { name: "Kit Satin Hands Sem Fragrância", price_cents: 16590, points: 64 },
+  { name: "Satin Body Esfoliante", price_cents: 6690, points: 20 },
+  { name: "Satin Body Gel de Limpeza", price_cents: 7990, points: 20 },
+  { name: "Satin Body Loção Hidratante", price_cents: 6490, points: 20 },
+  { name: "Satin Hands Deo Hidratante para as Mãos Chá Branco & Citrus", price_cents: 4890, points: 21 },
+  { name: "Satin Hands Kit Mãos de Seda Chá Branco & Citrus", price_cents: 16590, points: 64 },
+  { name: "Gel de Limpeza Perfumado Mary Kay® Amora e Baunilha", price_cents: 4190, points: 14 },
+  { name: "Gel de Limpeza Perfumado Mary Kay® Lavanda e Coco", price_cents: 4190, points: 14 },
+  { name: "Gel de Limpeza Perfumado Mary Kay® Maçã e Amêndoa", price_cents: 4190, points: 14 },
+  { name: "Hidratante Desodorante Perfumado Mary Kay® Amora e Baunilha", price_cents: 4490, points: 15 },
+  { name: "Hidratante Desodorante Perfumado Mary Kay® Lavanda e Coco", price_cents: 4490, points: 15 },
+  { name: "Hidratante Desodorante Perfumado Mary Kay® Maçã e Amêndoa", price_cents: 4490, points: 15 },
+  { name: "Hidratante Noturno Extra Emoliente Mary Kay®", price_cents: 7190, points: 30 },
+  { name: "Protetor Solar Mary Kay® FPS 50", price_cents: 8690, points: 52 },
+  { name: "Loção Corporal Firmadora Targeted-Action TimeWise®", price_cents: 24990, points: 90 },
+  { name: "Bolsa Crossbody Scents", price_cents: 5990, points: 25 },
+  { name: "Caixa de Presente Quadrada", price_cents: 1190, points: null },
+  { name: "Carteira Authentic Hero", price_cents: 5490, points: 21 },
+  { name: "Clutch Diamond", price_cents: 3690, points: 15 },
+  { name: "Cordão de Celular Embrace", price_cents: 5690, points: 23 },
+  { name: "Necessaire Cuidados Corporais", price_cents: 5990, points: 24 },
+  { name: "Necessaire Essência - Mary Kay", price_cents: 9890, points: 24 },
+  { name: "Necessaire Hero Masculina", price_cents: 5990, points: 24 },
+  { name: "Necessaire Joy", price_cents: 5990, points: 24 },
+  { name: "Necessaire Marrom", price_cents: 4990, points: 19 },
+  { name: "Necessaire Puffer", price_cents: 4690, points: 20 },
+  { name: "Necessaire Solar", price_cents: 5990, points: 24 },
+  { name: "Shoulder Bag Embrace", price_cents: 4990, points: 21 },
+  { name: "Sacola de Papel Offwhite Tam M", price_cents: 550, points: null },
+  { name: "Sacola de Papel OffWhite Tam G - 5 unidades", price_cents: 2200, points: null },
+  { name: "Sacola de Papel OffWhite Tam M - 5 unidades", price_cents: 2000, points: null },
+  { name: "Sacola de Papel OffWhite Tam P - 5 unidades", price_cents: 1800, points: null },
+  { name: "Caixa de Presente - Tam. G", price_cents: 600, points: 2 },
+  { name: "Caixa de Presente - Tam. G - 10 unidades", price_cents: 6000, points: 25 },
+  { name: "Caixa de Presente - Tam. P", price_cents: 550, points: 1 },
+  { name: "Caixa de Presente - Tam. P - 10 unidades", price_cents: 5500, points: 18 },
+  { name: "Base Líquida Matte Mary Kay At Play® Soft Medium (Matte)", price_cents: 5990, points: 26 },
+  { name: "Duo de Blush Mary Kay At Play® Coral Sky Pink Shine", price_cents: 5790, points: 26 },
+  { name: "Duo de Blush Mary Kay At Play® Coral Sky Coral Sky", price_cents: 5790, points: 26 },
+  { name: "Duo de Pó Bronzeador Mary Kay At Play® Desert Sun", price_cents: 5790, points: 26 },
+  { name: "Pedido Sugerido Já Ativa", price_cents: 35990, points: 225 },
+  { name: "Pedido Sugerido Já Qualifica", price_cents: 87990, points: 600 },
+  { name: "Aplicador Ponta Esponja para Lábios e Corretivos - Contém 15 unidades", price_cents: 560, points: null },
+  { name: "Aplicador Ponta Esponja para Sombra - Contém 15 unidades", price_cents: 560, points: null },
+  { name: "Aplicador para Máscara de Cílios - Contém 15 unidades", price_cents: 810, points: null },
+  { name: "Bandeja Descartável - Contém 15 unidades", price_cents: 800, points: null },
+  { name: "Espátulas - Contém 24 unidades", price_cents: 810, points: null },
+  { name: "Pincel para Sombra e Lábios - Contém 15 unidades", price_cents: 400, points: null },
+  { name: "Toalhas Faciais Descartáveis", price_cents: 1420, points: null },
+  { name: "Sacola Plástica Rosa Tamanho G - 50 unidades", price_cents: 2990, points: null },
+  { name: "Sacola Plástica Rosa Tamanho P - 100 unidades", price_cents: 2990, points: null },
+  { name: "Perfil do Cliente", price_cents: 500, points: null },
+  { name: "Talão de Pedidos", price_cents: 1200, points: null },
+  { name: "The Look Pack 3 unidades", price_cents: 750, points: null },
+  { name: "Bolsa Plástica para Cosméticos", price_cents: 360, points: null },
+  { name: "Espelhos para Sessão de Beleza - Contém 3 unidades", price_cents: 3150, points: null },
+  { name: "Bolsa Multiuso Mary Kay", price_cents: 5990, points: null },
+  { name: "It Bag", price_cents: 39900, points: null },
+  { name: "Brincos Coração", price_cents: 2390, points: null },
+  { name: "CHARM MEDALHA DE BRONZE", price_cents: 800, points: null },
+  { name: "CHARM MEDALHA DE OURO", price_cents: 800, points: null },
+  { name: "CHARM MEDALHA DE PRATA", price_cents: 800, points: null },
+  { name: "COLAR PINGENTE DE CORACAO", price_cents: 1620, points: null },
+  { name: "PIN DA CARREIRA", price_cents: 1500, points: null }
+];
+/* normaliza para comparar nomes: minúsculas, sem acento, sem pontuação */
+function normalizeName(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+/* busca a melhor correspondência no catálogo: pontua por palavras do nome do
+   catálogo presentes no nome buscado (nomes de NF-e vêm longos e em maiúsculas).
+   Exige TODAS as palavras do item do catálogo presentes, ou pelo menos 2/3
+   delas (com no mínimo 2 palavras) — senão devolve null. */
+function catalogLookup(name) {
+  const qWords = new Set(normalizeName(name).split(' ').filter(Boolean));
+  if (!qWords.size) return null;
+  let best = null, bestScore = -1;
+  for (const item of CATALOG) {
+    const words = normalizeName(item.name).split(' ').filter(Boolean);
+    if (!words.length) continue;
+    const hits = words.filter(w => qWords.has(w)).length;
+    const ratio = hits / words.length;
+    const ok = hits === words.length || (hits >= 2 && ratio >= 2 / 3);
+    /* desempate: vence quem tem MAIS palavras encontradas (o nome mais
+       específico), e só depois a maior proporção — assim "Great Heights
+       À Prova D'Água" ganha de "Great Heights" na busca pela versão
+       à prova d'água, mesmo com proporção menor */
+    const score = hits * 1000 + Math.round(ratio * 100);
+    if (ok && score > bestScore) { best = item; bestScore = score; }
+  }
+  return best;
+}
+/* aplica a sugestão do catálogo a um item { price_cents, points }:
+   preenche preço só se estiver vazio/zero, e pontos só se estiverem
+   vazios/zero E o catálogo tiver pontos verificados. Devolve o item
+   (com a marca from_catalog quando algo foi sugerido). */
+function applyCatalogSuggestion(item) {
+  const entry = catalogLookup(item && item.name);
+  if (!entry) return item;
+  const out = Object.assign({}, item);
+  const filled = { price: false, points: false };
+  if (!(Number(out.price_cents) > 0) && entry.price_cents > 0) { out.price_cents = entry.price_cents; filled.price = true; }
+  if (!(Number(out.points) > 0) && entry.points != null) { out.points = entry.points; filled.points = true; }
+  if (filled.price || filled.points) out.from_catalog = filled;
+  return out;
 }
 /* ==== FIM FUNCOES PURAS ==== */
 
@@ -399,7 +902,9 @@ function loadHome() {
 
   const c = S.checkins[today()] || { recruit: 0, clients: 0, stories: 0, attendance: 0, offer: 0, post: 0 };
   const pendingFollowups = S.followups.filter(f => !f.done && f.due_date <= today()).length;
-  const lowStock = S.products.filter(p => p.qty <= 2);
+  /* v1.3: o aviso usa a regra visual do estoque — zerados (0) e baixos (1);
+     2 ou mais é saudável e não entra no aviso */
+  const lowStock = sortByStockState(S.products.filter(p => stockState(p.qty) !== 'saudavel'));
 
   $('screen-home').innerHTML = `
   <div class="card"><h2>🚚 Pedido do mês & frete grátis</h2>${orderHtml}${fsHtml}${monthsRows}
@@ -415,7 +920,7 @@ function loadHome() {
     <p><button class="btn" onclick="saveCheckin()">Salvar check-in</button></p>
     <p class="muted">Sequência de dias completos: 🔥 ${checkinStreak()} dia(s). O dia só fecha com as abordagens e os stories feitos.</p></div>
   ${pendingFollowups ? `<div class="card"><h2>💌 Pós-venda de hoje</h2><p>${pendingFollowups} acompanhamento(s) 2+2+2 vencendo — veja na aba Rotina.</p></div>` : ''}
-  ${lowStock.length ? `<div class="card"><h2>⏰ Hora de repor</h2>${lowStock.map(p => `<p>📦 ${esc(p.name)} — só ${p.qty} em estoque</p>`).join('')}</div>` : ''}`;
+  ${lowStock.length ? `<div class="card"><h2>⏰ Hora de repor</h2>${lowStock.map(p => `<p>${stockBadge(p.qty)}📦 ${esc(p.name)} — ${p.qty <= 0 ? 'estoque zerado' : 'só ' + p.qty + ' em estoque'}</p>`).join('')}</div>` : ''}`;
 }
 function saveOrderPoints(month) {
   const cur = nowMonth();
@@ -435,11 +940,54 @@ function saveCheckin() {
 
 /* ---------------- ESTOQUE + importação de nota (XML com revisão) ---------------- */
 let INV_REVIEW = null; // itens aguardando revisão antes de entrar no estoque
+let STOCK_FILTER = null; // filtro ativo nos contadores do estoque (só em memória, não persiste)
+/* mensagem amigável quando o filtro não encontra nenhum produto */
+const STOCK_FILTER_EMPTY = { zerado: 'Nenhum produto zerado 🎉', baixo: 'Nenhum produto em estoque baixo 🎉', saudavel: 'Nenhum produto com estoque saudável ainda.' };
+/* tocar num contador filtra a lista por aquele estado (pra montar o pedido
+   de reposição olhando só o que falta); tocar de novo no mesmo contador —
+   ou no chip "Todos" — limpa o filtro */
+function setStockFilter(f) {
+  STOCK_FILTER = (f && STOCK_FILTER !== f) ? f : null;
+  loadStock();
+}
+/* selo visual do estado do estoque (v1.3): ponto colorido + texto */
+function stockBadge(qty) {
+  const st = stockState(qty);
+  return `<span class="stock-badge ${st}">${STOCK_STATE_LABEL[st]}</span>`;
+}
+/* ordena por estado: zerados primeiro, depois baixos, depois saudáveis
+   (mantém a ordem original dentro de cada grupo) */
+function sortByStockState(products) {
+  return products.map((p, i) => [p, i]).sort((a, b) =>
+    (STOCK_STATE_ORDER[stockState(a[0].qty)] - STOCK_STATE_ORDER[stockState(b[0].qty)]) || (a[1] - b[1])
+  ).map(([p]) => p);
+}
+/* cadastro manual: ao digitar o nome, sugere preço/pontos do catálogo
+   oficial — só preenche campo vazio/zero, nunca apaga o que ela digitou */
+function suggestFromCatalog() {
+  const entry = catalogLookup($('pr-name').value);
+  const hint = $('pr-catalog-hint');
+  if (!entry) { if (hint) hint.classList.add('hidden'); return; }
+  const priceEl = $('pr-price'), pointsEl = $('pr-points');
+  let filled = false;
+  if (priceEl && !(Number(priceEl.value) > 0)) { priceEl.value = (entry.price_cents / 100).toFixed(2); filled = true; }
+  if (pointsEl && !(Number(pointsEl.value) > 0) && entry.points != null) { pointsEl.value = entry.points; filled = true; }
+  if (hint) {
+    hint.textContent = filled
+      ? '💡 Sugestão do catálogo oficial: ' + entry.name + ' — venda ' + BRL(entry.price_cents) + (entry.points != null ? ' · ' + entry.points + ' pts' : '') + '. Confira e ajuste se o seu preço for outro.'
+      : '💡 Catálogo oficial: ' + entry.name + ' — venda ' + BRL(entry.price_cents) + (entry.points != null ? ' · ' + entry.points + ' pts' : '') + '. Mantive o preço que você digitou.';
+    hint.classList.remove('hidden');
+  }
+}
 function loadStock() {
   const tied = S.products.reduce((s, p) => s + ((p.value_cents != null) ? p.value_cents : p.qty * p.cost_cents), 0);
+  const sum = stockSummary(S.products);
+  const ordered = sortByStockState(S.products);
+  const visible = filterByStockState(ordered, STOCK_FILTER);
   $('screen-stock').innerHTML = `
   <div class="card"><h2>📦 Novo produto no estoque</h2>
-    <label>Nome</label><input id="pr-name">
+    <label>Nome</label><input id="pr-name" oninput="suggestFromCatalog()">
+    <p id="pr-catalog-hint" class="muted hidden"></p>
     <div class="row"><div><label>Quantidade</label><input id="pr-qty" type="number" value="1"></div><div><label>Pontos</label><input id="pr-points" type="number" value="0"></div></div>
     <div class="row"><div><label>Custo — quanto pagou (R$)</label><input id="pr-cost" type="number" step="0.01"></div><div><label>Preço de venda (R$)</label><input id="pr-price" type="number" step="0.01"></div></div>
     <label>Validade (opcional — a maioria dos produtos não traz impressa)</label><input id="pr-expiry" type="month">
@@ -454,7 +1002,9 @@ function loadStock() {
     <div id="inv-review"></div>
   </div>
   <div class="card"><h2>Meu estoque</h2>
-    ${S.products.length ? S.products.map(p => `<div class="item"><strong>${esc(p.name)}</strong> — ${p.qty} un · custo ${BRL(p.cost_cents)} · venda ${BRL(p.price_cents)} · margem ${p.price_cents ? Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) : 0}% · ${p.points} pts ${p.qty <= 2 ? '· ⏰ repor' : ''} ${p.expiry ? '· val. ' + esc(p.expiry) : ''}<br><button class="btn-ghost btn-small" onclick="delProduct(${p.id})">Remover</button></div>`).join('') : '<p class="muted">Nenhum produto ainda.</p>'}
+    ${S.products.length ? `<div class="stock-summary"><button type="button" class="stock-badge stock-chip zerado${STOCK_FILTER === 'zerado' ? ' active' : ''}" onclick="setStockFilter('zerado')">🔴 Zerados: ${sum.zerado}</button><button type="button" class="stock-badge stock-chip baixo${STOCK_FILTER === 'baixo' ? ' active' : ''}" onclick="setStockFilter('baixo')">🟡 Baixos: ${sum.baixo}</button><button type="button" class="stock-badge stock-chip saudavel${STOCK_FILTER === 'saudavel' ? ' active' : ''}" onclick="setStockFilter('saudavel')">🟢 Saudáveis: ${sum.saudavel}</button><button type="button" class="stock-badge stock-chip todos${!STOCK_FILTER ? ' active' : ''}" onclick="setStockFilter(null)">Todos: ${S.products.length}</button></div>
+    <p class="muted">Baixo = só 1 unidade · Saudável = 2 ou mais. Toque num selo para ver só aqueles produtos e montar seu pedido de reposição; toque de novo no mesmo selo (ou em "Todos") para ver tudo de novo.</p>` : ''}
+    ${!S.products.length ? '<p class="muted">Nenhum produto ainda.</p>' : (visible.length ? visible.map(p => `<div class="item">${stockBadge(p.qty)}<strong>${esc(p.name)}</strong> — ${p.qty} un · custo ${BRL(p.cost_cents)} · venda ${BRL(p.price_cents)} · margem ${p.price_cents ? Math.round((p.price_cents - p.cost_cents) / p.price_cents * 100) : 0}% · ${p.points} pts ${p.expiry ? '· val. ' + esc(p.expiry) : ''}<br><button class="btn-ghost btn-small" onclick="delProduct(${p.id})">Remover</button></div>`).join('') : `<p class="muted">${STOCK_FILTER_EMPTY[STOCK_FILTER] || 'Nenhum produto neste filtro.'}</p>`)}
     <p class="muted">Valor parado em estoque: <strong>${BRL(tied)}</strong></p></div>`;
   if (INV_REVIEW) renderInvoiceReview();
 }
@@ -507,7 +1057,10 @@ function prepareInvoiceReview() {
     if (!text) throw new Error('Envie o arquivo XML ou cole o conteúdo da nota primeiro.');
     const items = parseNFeXML(text);
     if (!items.length) throw new Error('Nenhum item encontrado nesse XML.');
-    INV_REVIEW = items;
+    /* v1.3: pré-preenche preço de venda e pontos a partir do catálogo
+       oficial (os itens da nota nascem com preço/pontos zerados, então a
+       sugestão nunca sobrescreve valor digitado — ver applyCatalogSuggestion) */
+    INV_REVIEW = items.map(applyCatalogSuggestion);
     err.classList.add('hidden');
     renderInvoiceReview();
   } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
@@ -523,6 +1076,7 @@ function renderInvoiceReview() {
       <label>Nome</label><input id="rv-name-${i}" value="${esc(it.name)}">
       <div class="row"><div><label>Qtd</label><input id="rv-qty-${i}" type="number" value="${it.qty}" min="0"></div><div><label>Pontos</label><input id="rv-points-${i}" type="number" value="${it.points}" min="0"></div></div>
       <div class="row"><div><label>Custo (R$)</label><input id="rv-cost-${i}" type="number" step="0.01" value="${(it.cost_cents / 100).toFixed(2)}"></div><div><label>Preço de venda (R$)</label><input id="rv-price-${i}" type="number" step="0.01" value="${(it.price_cents / 100).toFixed(2)}"></div></div>
+      ${it.from_catalog ? `<p class="muted">💡 ${[it.from_catalog.price ? 'Preço de venda' : '', it.from_catalog.points ? 'pontos' : ''].filter(Boolean).join(' e ')} sugerido(s) pelo catálogo oficial — confira e ajuste se o seu preço for outro.</p>` : ''}
     </div>`).join('')}
     <p><button class="btn" onclick="confirmInvoiceReview()">Confirmar e lançar no estoque</button></p>
     <p><button class="btn-ghost" onclick="INV_REVIEW=null;renderInvoiceReview()">Cancelar revisão</button></p>`;
@@ -809,7 +1363,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.2</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.3</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
