@@ -56,7 +56,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.1</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.2</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -80,11 +80,12 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
     <h2>🎯 Planejamento do mês</h2>
     <p class="muted">Sem planejamento fechado, o CRM não libera o restante — mês sem plano é só desejo. Defina a meta, escolha as estratégias e feche o mês.</p>
     <div id="plan-done" class="alert alert-ok hidden"></div>
-    <label>Meta de pontos do mês</label><input id="pl-goal" type="number" min="1">
-    <label>Meu salário (pró-labore) do mês — R$</label><input id="pl-salary" type="number" min="0" step="0.01">
-    <h3>Estratégias de venda do mês (mínimo 2)</h3>
+    <div id="plan-checklist" class="alert alert-wine" aria-live="polite"></div>
+    <label>Meta de pontos do mês *</label><input id="pl-goal" type="number" min="1" placeholder="Ex.: 600" oninput="updatePlanChecklist()">
+    <label>Meu salário (pró-labore) do mês — R$</label><input id="pl-salary" type="number" min="0" step="0.01" placeholder="Ex.: 1500">
+    <h3>Estratégias de venda do mês (mínimo 2, incluindo Parceria)</h3>
     <div id="pl-strategies"></div>
-    <label>Meta de parcerias no mês (obrigatório: mínimo 1)</label><input id="pl-partner" type="number" min="1" value="1">
+    <label>Meta de parcerias no mês (obrigatório: mínimo 1) *</label><input id="pl-partner" type="number" min="1" value="1" oninput="updatePlanChecklist()">
     <p><button class="btn" onclick="closePlan()">Fechar planejamento do mês</button></p>
     <p id="plan-err" class="alert alert-bad hidden"></p>
   </div>
@@ -112,7 +113,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
    CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
    Todos os dados ficam no localStorage deste aparelho.
    ===================================================================== */
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const DB_KEY = 'crm_imparavel_individual_v1';
 
 /* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
@@ -184,14 +185,20 @@ function buildInstallments(totalCents, costCents, n) {
   }
   return out;
 }
-/* valida o fechamento do planejamento; devolve mensagem de erro ou null */
-function validatePlan(pointsGoal, strategies, partnershipGoal) {
-  if (!pointsGoal || Number(pointsGoal) <= 0) return 'Defina a meta de pontos do mês.';
+/* valida o fechamento do planejamento; devolve TODAS as pendências de uma vez,
+   para a consultora não corrigir uma e só então descobrir a próxima */
+function validatePlanErrors(pointsGoal, strategies, partnershipGoal) {
+  const errors = [];
   const strats = Array.isArray(strategies) ? strategies.filter(s => STRATEGIES.includes(s)) : [];
-  if (strats.length < 2) return 'Escolha pelo menos 2 estratégias de venda para o mês.';
-  if (!strats.includes('Parceria') || Number(partnershipGoal || 0) < 1)
-    return 'Parceria é meta obrigatória: mínimo de 1 parceria no mês.';
-  return null;
+  if (!pointsGoal || Number(pointsGoal) <= 0) errors.push('Defina a meta de pontos do mês (maior que zero).');
+  if (strats.length < 2) errors.push('Escolha pelo menos 2 estratégias de venda para o mês.');
+  if (!strats.includes('Parceria')) errors.push('Marque a estratégia Parceria (obrigatória no Método).');
+  if (Number(partnershipGoal || 0) < 1) errors.push('Deixe a meta de parcerias em 1 ou mais.');
+  return errors;
+}
+function validatePlan(pointsGoal, strategies, partnershipGoal) {
+  const errors = validatePlanErrors(pointsGoal, strategies, partnershipGoal);
+  return errors.length ? errors[0] : null;
 }
 /* custo médio ponderado ao somar estoque (importação de nota) */
 function weightedAvgCost(existingQty, existingCostCents, addQty, addCostCents) {
@@ -294,23 +301,47 @@ function showPlan() {
   const p = planOf(month);
   const box = $('pl-strategies'); box.innerHTML = '';
   STRATEGIES.forEach(s => {
-    const chosen = p && p.strategies.includes(s);
-    box.innerHTML += `<label class="check"><input type="checkbox" class="pl-strat" value="${esc(s)}" ${chosen ? 'checked' : ''}> ${esc(s)}</label>`;
+    /* Parceria já vem marcada num planejamento novo: é regra do Método,
+       não uma armadilha escondida no botão de fechar */
+    const chosen = p ? p.strategies.includes(s) : s === 'Parceria';
+    const label = s === 'Parceria' ? 'Parceria (obrigatória no Método)' : s;
+    box.innerHTML += `<label class="check"><input type="checkbox" class="pl-strat" value="${esc(s)}" ${chosen ? 'checked' : ''} onchange="updatePlanChecklist()"> ${esc(label)}</label>`;
   });
   if (p) {
     $('pl-goal').value = p.points_goal || '';
     $('pl-salary').value = p.salary_goal_cents ? (p.salary_goal_cents / 100) : '';
     $('pl-partner').value = p.partnership_goal || 1;
     if (p.closed_at) { $('plan-done').textContent = '✓ Planejamento de ' + monthLabel(month) + ' fechado em ' + p.closed_at; $('plan-done').classList.remove('hidden'); }
+  } else {
+    $('pl-goal').value = ''; $('pl-salary').value = ''; $('pl-partner').value = 1;
   }
+  $('plan-err').classList.add('hidden');
+  updatePlanChecklist();
+}
+function updatePlanChecklist() {
+  const strategies = [...document.querySelectorAll('.pl-strat:checked')].map(x => x.value);
+  const pointsOk = Number($('pl-goal').value) > 0;
+  const strategiesOk = strategies.length >= 2 && strategies.includes('Parceria');
+  const partnerOk = Number($('pl-partner').value || 0) >= 1;
+  const line = (ok, text) => (ok ? '✅ ' : '⬜ ') + text;
+  $('plan-checklist').innerHTML = '<strong>Para fechar o planejamento:</strong><br>' +
+    line(pointsOk, 'meta de pontos maior que zero') + '<br>' +
+    line(strategiesOk, 'pelo menos 2 estratégias, incluindo Parceria (já vem marcada)') + '<br>' +
+    line(partnerOk, 'meta de parcerias em 1 ou mais (já vem com 1)');
 }
 function closePlan() {
   const strategies = [...document.querySelectorAll('.pl-strat:checked')].map(x => x.value);
   const pointsGoal = Number($('pl-goal').value);
   const partnershipGoal = Number($('pl-partner').value || 0);
-  const errMsg = validatePlan(pointsGoal, strategies, partnershipGoal);
+  const errors = validatePlanErrors(pointsGoal, strategies, partnershipGoal);
   const err = $('plan-err');
-  if (errMsg) { err.textContent = errMsg; err.classList.remove('hidden'); return; }
+  updatePlanChecklist();
+  if (errors.length) {
+    err.innerHTML = '<strong>Falta só isto:</strong><br>' + errors.map(e => '• ' + esc(e)).join('<br>');
+    err.classList.remove('hidden');
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   err.classList.add('hidden');
   const month = nowMonth();
   S.plans[month] = {
@@ -778,7 +809,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.1</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.2</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
