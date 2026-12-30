@@ -74,7 +74,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.5</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.6</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -131,7 +131,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
    CRM Método IMPARÁVEL — versão INDIVIDUAL (sem login, sem servidor)
    Todos os dados ficam no localStorage deste aparelho.
    ===================================================================== */
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const DB_KEY = 'crm_imparavel_individual_v1';
 
 /* ==== FUNCOES PURAS (extraidas pelo teste test-local.js) ==== */
@@ -252,6 +252,28 @@ function stockTotals(products) {
     sale += qty * (Number(p.price_cents) || 0);
   }
   return { cost_cents: cost, sale_cents: sale, profit_cents: sale - cost };
+}
+/* check-in diário (v1.6, desenho da Karina): 7 itens reais do dia a dia —
+   prospecção de consultores, prospecção de clientes + pós-venda, agendar
+   entrevista de início, agendar sessão de beleza e o Instagram em 3 partes.
+   A META de cada item é da consultora (editável); os valores abaixo são só
+   o ponto de partida. "Novos atendimentos" e "oferta do dia" saíram. */
+const CHECKIN_ITEMS = [
+  { key: 'recruit', label: 'Prospecção de novos consultores' },
+  { key: 'clients', label: 'Prospecção de novos clientes + pós-venda', hint: 'Vale cliente nova OU pós-venda de quem já comprou de você.' },
+  { key: 'interview', label: 'Agendamento de entrevista de início' },
+  { key: 'session', label: 'Agendamento de sessão de beleza' },
+  { key: 'post', label: 'Instagram — Post' },
+  { key: 'reels', label: 'Instagram — Reels' },
+  { key: 'stories', label: 'Instagram — Stories' }
+];
+const DEFAULT_CHECKIN_GOALS = { recruit: 5, clients: 5, interview: 1, session: 1, post: 1, reels: 1, stories: 3 };
+/* o dia só fecha quando TODOS os itens batem a meta dela (meta 0 = item
+   desligado por ela, não trava o dia) */
+function checkinDayComplete(record, goals) {
+  if (!record) return false;
+  const g = Object.assign({}, DEFAULT_CHECKIN_GOALS, goals || {});
+  return CHECKIN_ITEMS.every(it => (Number(record[it.key]) || 0) >= (Number(g[it.key]) || 0));
 }
 /* filtro dos contadores da tela de Estoque (v1.3): devolve só os produtos do
    estado pedido; filtro vazio ou 'todos' devolve a lista inteira.
@@ -800,7 +822,8 @@ function emptyState() {
     fixedExpenses: [],           // { id, label, type, amount_cents }
     fixedLaunches: [],           // { expense_id, month }
     followups: [],               // { id, sale_id, client_name, client_whatsapp, product_name, stage, due_date, done }
-    checkins: {},                // 'YYYY-MM-DD' -> { recruit, clients, stories, attendance, offer, post }
+    checkins: {},                // 'YYYY-MM-DD' -> { recruit, clients, interview, session, post, reels, stories }
+    checkinGoals: Object.assign({}, DEFAULT_CHECKIN_GOALS), // meta diária da consultora, por item do check-in
     agenda: [],                  // { id, title, date, time, fixed:0 }
     invoices: [],                // { id, number, total_cents, kind, date }
     seq: { product: 1, sale: 1, inst: 1, cash: 1, fixed: 1, follow: 1, agenda: 1, invoice: 1 }
@@ -813,7 +836,7 @@ function loadState() {
     if (!raw) return emptyState();
     const parsed = JSON.parse(raw);
     const base = emptyState();
-    return Object.assign(base, parsed, { seq: Object.assign(base.seq, parsed.seq || {}) });
+    return Object.assign(base, parsed, { seq: Object.assign(base.seq, parsed.seq || {}), checkinGoals: Object.assign({}, DEFAULT_CHECKIN_GOALS, parsed.checkinGoals || {}) });
   } catch (e) { return emptyState(); }
 }
 function save() { try { localStorage.setItem(DB_KEY, JSON.stringify(S)); } catch (e) { alert('Não consegui salvar neste aparelho (armazenamento cheio ou bloqueado). Faça um backup na aba Rotina.'); } }
@@ -939,8 +962,9 @@ function checkinStreak() {
   for (let i = 0; i < 365; i++) {
     const dstr = ymd(cursor);
     const r = S.checkins[dstr];
-    if (r && r.recruit >= 5 && r.clients >= 5 && r.stories >= 1) streak++;
-    else if (i > 0 || !(r && r.recruit > 0)) break;
+    if (r && checkinDayComplete(r, S.checkinGoals)) streak++;
+    else if (i === 0 && r && CHECKIN_ITEMS.some(it => (Number(r[it.key]) || 0) > 0)) { /* hoje ainda em andamento: não quebra a sequência */ }
+    else break;
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
@@ -975,7 +999,8 @@ function loadHome() {
     <div class="bar"><i style="width:${Math.min(100, x.points / 15)}%"></i></div>
     <div class="row"><input type="number" id="op-${x.month}" value="${x.points}" min="0"><button class="btn-small btn" style="background:var(--wine);color:#fff" onclick="saveOrderPoints('${x.month}')">Salvar pontos</button></div></div>`).join('');
 
-  const c = S.checkins[today()] || { recruit: 0, clients: 0, stories: 0, attendance: 0, offer: 0, post: 0 };
+  const c = Object.assign({ recruit: 0, clients: 0, interview: 0, session: 0, post: 0, reels: 0, stories: 0 }, S.checkins[today()] || {});
+  const goals = Object.assign({}, DEFAULT_CHECKIN_GOALS, S.checkinGoals || {});
   const pendingFollowups = S.followups.filter(f => !f.done && f.due_date <= today()).length;
   /* v1.3: o aviso usa a regra visual do estoque — zerados (0) e baixos (1);
      2 ou mais é saudável e não entra no aviso */
@@ -990,10 +1015,14 @@ function loadHome() {
     <p class="muted">💛 ${esc(motivationOfDay())}</p>
     ${plan ? plan.strategies.map(s => `<span class="pill">${esc(s)}</span>`).join('') : ''}
     <p><button class="btn-ghost btn-small" onclick="editPlan()">Ver / ajustar planejamento</button></p></div>
-  <div class="card"><h2>✅ Check-in de hoje (5 + 5 + stories)</h2>
-    ${[['recruit', 'Abordagens p/ novas consultoras (meta 5)', c.recruit], ['clients', 'Abordagens p/ novas clientes (meta 5)', c.clients], ['stories', 'Stories hoje (manhã/tarde/noite)', c.stories], ['attendance', 'Novo atendimento', c.attendance], ['offer', 'Oferta do dia', c.offer], ['post', 'Post/reel', c.post]].map(([k, l, v]) => `<label>${l}</label><input type="number" id="ck-${k}" value="${v}" min="0">`).join('')}
+  <div class="card"><h2>✅ Check-in de hoje</h2>
+    ${CHECKIN_ITEMS.map(it => { const v = Number(c[it.key]) || 0; const g = Number(goals[it.key]) || 0; return `<label>${it.label} — <strong>${v} de ${g}</strong>${v >= g ? ' ✅' : ''}</label>${it.hint ? `<p class="muted">${it.hint}</p>` : ''}<input type="number" id="ck-${it.key}" value="${v}" min="0">`; }).join('')}
     <p><button class="btn" onclick="saveCheckin()">Salvar check-in</button></p>
-    <p class="muted">Sequência de dias completos: 🔥 ${checkinStreak()} dia(s). O dia só fecha com as abordagens e os stories feitos.</p></div>
+    <p class="muted">Sequência de dias completos: 🔥 ${checkinStreak()} dia(s). O dia fecha quando você bate todas as suas metas.</p>
+    <h3>🎯 Minhas metas diárias</h3>
+    <p class="muted">A meta de cada item é você quem define — estipule a sua e ajuste quando quiser.</p>
+    ${CHECKIN_ITEMS.map(it => `<label>${it.label}</label><input type="number" id="cg-${it.key}" value="${Number(goals[it.key]) || 0}" min="0">`).join('')}
+    <p><button class="btn-ghost" onclick="saveCheckinGoals()">Salvar metas</button></p></div>
   ${pendingFollowups ? `<div class="card"><h2>💌 Pós-venda de hoje</h2><p>${pendingFollowups} acompanhamento(s) 2+2+2 vencendo — veja na aba Rotina.</p></div>` : ''}
   ${lowStock.length ? `<div class="card"><h2>⏰ Hora de repor</h2>${lowStock.map(p => `<p>${stockBadge(p.qty)}📦 ${esc(p.name)} — ${p.qty <= 0 ? 'estoque zerado' : 'só ' + p.qty + ' em estoque'}</p>`).join('')}</div>` : ''}`;
 }
@@ -1005,11 +1034,15 @@ function saveOrderPoints(month) {
   save(); loadHome();
 }
 function saveCheckin() {
-  S.checkins[today()] = {
-    recruit: Number($('ck-recruit').value) || 0, clients: Number($('ck-clients').value) || 0,
-    stories: Number($('ck-stories').value) || 0, attendance: Number($('ck-attendance').value) || 0,
-    offer: Number($('ck-offer').value) || 0, post: Number($('ck-post').value) || 0
-  };
+  const rec = {};
+  for (const it of CHECKIN_ITEMS) rec[it.key] = Math.max(0, Math.round(Number($('ck-' + it.key).value) || 0));
+  S.checkins[today()] = rec;
+  save(); loadHome();
+}
+function saveCheckinGoals() {
+  const g = {};
+  for (const it of CHECKIN_ITEMS) g[it.key] = Math.max(0, Math.round(Number($('cg-' + it.key).value) || 0));
+  S.checkinGoals = g;
   save(); loadHome();
 }
 
@@ -1461,7 +1494,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.5</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.6</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
