@@ -74,7 +74,7 @@ a.wa{color:var(--ok);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.6</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
+<header><h1>CRM <span>Método IMPARÁVEL</span><span class="version-seal">v1.7</span></h1><small id="hdr-user">Time Karina Marafigo · versão individual (sem login)</small></header>
 
 <!-- CADASTRO LOCAL (primeira abertura) -->
 <main id="view-setup" class="hidden">
@@ -294,17 +294,27 @@ function filterByStockState(products, filter) {
    validadas contra NF-e real, as máscaras para cílios e a Necessaire
    Essência (R$ 98,90); a Seção 2/materiais segue a versão anterior, com
    points = null onde a origem não traz pontos. Amostras de fragrância da
-   lista verificada têm 0 pontos. */
+   lista verificada têm 0 pontos.
+   v1.7: atualização de JANEIRO/2027 verificada no Em Sintonia em
+   02/01/2027 (novidades-janeiro-2027.md): 454 produtos. Entraram os
+   lançamentos (Dupla Limpeza, Óleo Labial com Cor, Satin Hands Chá
+   Branco & Citrus, Presente Authentic Hero, Paletas EL Inner Fire e
+   Outer Glow), o Blush em Stick foi corrigido pra R$ 125,90/52 pts e
+   as promoções Venda Mais foram aplicadas aos itens existentes.
+   Itens de promoção que NÃO existiam no catálogo NÃO foram criados
+   (Kit Microdermoabrasão como kit único, Lápis Duo de Sobrancelha
+   At Play, Lápis p/ Olhos At Play Matte Black, Love Fearlessly,
+   Máscara Detox Clear Proof, Protetor Solar da promoção) — relatório. */
 const CATALOG = [
-  { name: "Base Líquida Matte Mary Kay At Play® Very Light (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Deep (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Light (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Light To Medium (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Medium (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Medium To Deep (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Light Tan (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Deep Tan (Matte)", price_cents: 5990, points: 26 },
-  { name: "Base Líquida Matte Mary Kay At Play® Dark Tan (Matte)", price_cents: 5990, points: 26 },
+  { name: "Base Líquida Matte Mary Kay At Play® Very Light (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Deep (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light To Medium (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Medium (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Medium To Deep (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Light Tan (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Deep Tan (Matte)", price_cents: 4490, points: 19 },
+  { name: "Base Líquida Matte Mary Kay At Play® Dark Tan (Matte)", price_cents: 4490, points: 19 },
   { name: "Base TimeWise 3D® Ivory C100", price_cents: 8290, points: 32 },
   { name: "Base TimeWise 3D® Beige C130 (Matte)", price_cents: 8290, points: 32 },
   { name: "Base TimeWise 3D® Beige C140 (Matte)", price_cents: 8290, points: 32 },
@@ -378,19 +388,19 @@ const CATALOG = [
   { name: "Base TimeWise 3D® Matte Light 7 (Matte)", price_cents: 8490, points: 32 },
   { name: "Base TimeWise 3D® Matte Medium 1 (Matte)", price_cents: 8490, points: 32 },
   { name: "Base TimeWise 3D® Matte Medium 2 (Matte)", price_cents: 8490, points: 32 },
-  { name: "Base Líquida Matte Mary Kay At Play® Soft Medium (Matte)", price_cents: 5990, points: 26 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Almost Pink", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Berry Strong", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Brick my Heart", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Call Me Rose", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Chai Adore You", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Desert Sunset (Coral Me Back)", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® I <3 Lilac", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Peach Party", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Raspberry Kiss", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Red Alert", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Red My Mind", price_cents: 4990, points: 22 },
-  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Taupe That", price_cents: 4990, points: 22 },
+  { name: "Base Líquida Matte Mary Kay At Play® Soft Medium (Matte)", price_cents: 4490, points: 19 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Almost Pink", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Berry Strong", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Brick my Heart", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Call Me Rose", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Chai Adore You", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Desert Sunset (Coral Me Back)", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® I <3 Lilac", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Peach Party", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Raspberry Kiss", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Red Alert", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Red My Mind", price_cents: 3990, points: 17 },
+  { name: "Batom Líquido Matte com Manteiga de Karité e Vitamina E - Mary Kay At Play® Taupe That", price_cents: 3990, points: 17 },
   { name: "Batom Matte Mary Kay® Essenziale Nude", price_cents: 6190, points: 29 },
   { name: "Batom Matte Mary Kay® Favorito Nude", price_cents: 6190, points: 29 },
   { name: "Batom Matte Mary Kay® Nude Passione", price_cents: 6190, points: 29 },
@@ -437,6 +447,8 @@ const CATALOG = [
   { name: "Bálsamo Labial com Cor Mary Kay At Play® Red Crush", price_cents: 3990, points: 17 },
   { name: "Mary Kay® Lip Butter Hidratante Labial Com Cor Dulce Latte", price_cents: 10990, points: 45 },
   { name: "Mary Kay® Lip Butter Hidratante Labial Com Cor Raspberry Sorbet", price_cents: 10990, points: 45 },
+  { name: "Mary Kay® Óleo Hidratante Labial Com Cor Berry", price_cents: 11290, points: 46 },
+  { name: "Mary Kay® Óleo Hidratante Labial Com Cor Blush", price_cents: 11290, points: 46 },
   { name: "Duo Pó Bronzeador Mary Kay At Play® Desert Sun", price_cents: 5790, points: 26 },
   { name: "Pó Facial Multifuncional Mary Kay At Play® 10 g Canyon Sunrise", price_cents: 7590, points: 29 },
   { name: "Pó Compacto Contorno Mary Kay Chromafusion® Cocoa", price_cents: 4750, points: 15 },
@@ -481,8 +493,8 @@ const CATALOG = [
   { name: "Blush em Pó Mary Kay Chromafusion® Golden Copper", price_cents: 4750, points: 15 },
   { name: "Blush em Pó Mary Kay Chromafusion® Pink Blossom", price_cents: 4750, points: 15 },
   { name: "Blush em Pó Mary Kay Chromafusion® Glazed", price_cents: 4750, points: 15 },
-  { name: "Blush em Stick Mary Kay® Kind Spirit", price_cents: 5290, points: 18 },
-  { name: "Blush em Stick Mary Kay® Spark Change", price_cents: 5290, points: 18 },
+  { name: "Blush em Stick Mary Kay® Kind Spirit", price_cents: 12590, points: 52 },
+  { name: "Blush em Stick Mary Kay® Spark Change", price_cents: 12590, points: 52 },
   { name: "Duo Blush Mary Kay At Play® Pêssego Rosa", price_cents: 5790, points: 26 },
   { name: "Duo Blush Mary Kay At Play® Nude Rosado", price_cents: 5790, points: 26 },
   { name: "Lenço Removedor de Oleosidade Mary Kay®", price_cents: 2790, points: 12 },
@@ -541,6 +553,8 @@ const CATALOG = [
   { name: "Pincel para Ventilador Mary Kay®", price_cents: 5990, points: 23 },
   { name: "Paleta para Sombras Mary Kay® Inner", price_cents: 4990, points: 19 },
   { name: "Paleta para Sombras Mary Kay® Outer", price_cents: 4990, points: 19 },
+  { name: "Paleta de Sombras Edição Limitada Mary Kay® Inner Fire", price_cents: 15990, points: 41 },
+  { name: "Paleta de Sombras Edição Limitada Mary Kay® Outer Glow", price_cents: 15990, points: 41 },
   { name: "Paleta Pro Mini Mary Kay®", price_cents: 3990, points: 15 },
   { name: "Paleta para Cílios Mary Kay®", price_cents: 3990, points: 15 },
   { name: "Espuma de Limpeza TimeWise 3 em 1 Peles Normais a Secas Mary Kay® 100 g", price_cents: 15990, points: 66 },
@@ -580,6 +594,8 @@ const CATALOG = [
   { name: "Sérum HA + Ceramida Clinical Solutions® Mary Kay®", price_cents: 13990, points: 58 },
   { name: "Sérum Niacinamida Clinical Solutions® Mary Kay®", price_cents: 13990, points: 58 },
   { name: "Óleo Nutritivo Facial Mary Kay®", price_cents: 12590, points: 58 },
+  { name: "Kit Dupla Limpeza Mary Kay® Mista/Oleosa", price_cents: 10990, points: 48 },
+  { name: "Kit Dupla Limpeza Mary Kay® Normal/Seca", price_cents: 10990, points: 48 },
   { name: "Kit Clear Proof® Mary Kay® para Pele com Tendência a Acne", price_cents: 25990, points: 99 },
   { name: "Gel de Limpeza Facial Clear Proof® Mary Kay®", price_cents: 11990, points: 47 },
   { name: "Loção Facial Hidratante Clear Proof® Mary Kay®", price_cents: 11990, points: 47 },
@@ -609,9 +625,9 @@ const CATALOG = [
   { name: "Mary Kay® Gel Hidratante Facial de Colágeno", price_cents: 20590, points: 75 },
   { name: "Mary Kay® Máscaras Faciais Patch Gel de Caracol 5 unidades", price_cents: 30490, points: 110 },
   { name: "Protetor Solar Facial com FPS 50 Mary Kay®", price_cents: 11990, points: 47 },
-  { name: "Gel de Limpeza Corporal Mary Kay® Amora e Baunilha", price_cents: 7290, points: 27 },
-  { name: "Gel de Limpeza Corporal Mary Kay® Lavanda e Coco", price_cents: 7290, points: 27 },
-  { name: "Gel de Limpeza Corporal Mary Kay® Maçã e Amêndoa", price_cents: 7290, points: 27 },
+  { name: "Gel de Limpeza Corporal Mary Kay® Amora e Baunilha", price_cents: 3560, points: 11 },
+  { name: "Gel de Limpeza Corporal Mary Kay® Lavanda e Coco", price_cents: 3560, points: 11 },
+  { name: "Gel de Limpeza Corporal Mary Kay® Maçã e Amêndoa", price_cents: 3560, points: 11 },
   { name: "Esfoliante Corporal Mary Kay® Amora e Baunilha", price_cents: 8290, points: 31 },
   { name: "Esfoliante Corporal Mary Kay® Lavanda e Coco", price_cents: 8290, points: 31 },
   { name: "Esfoliante Corporal Mary Kay® Maçã e Amêndoa", price_cents: 8290, points: 31 },
@@ -621,6 +637,7 @@ const CATALOG = [
   { name: "Kit Satin Hands® Mary Kay® Delicate Amora e Baunilha", price_cents: 17990, points: 71 },
   { name: "Kit Satin Hands® Mary Kay® Delicate Maçã e Amêndoa", price_cents: 17990, points: 71 },
   { name: "Kit Satin Hands® Mary Kay® Delicate Lavanda e Coco", price_cents: 17990, points: 71 },
+  { name: "Kit Satin Hands® Mary Kay® Chá Branco & Citrus", price_cents: 16590, points: 64 },
   { name: "Hidratante Corporal Mary Kay® Amora e Baunilha", price_cents: 6290, points: 24 },
   { name: "Hidratante Corporal Mary Kay® Lavanda e Coco", price_cents: 6290, points: 24 },
   { name: "Hidratante Corporal Mary Kay® Maçã e Amêndoa", price_cents: 6290, points: 24 },
@@ -648,7 +665,7 @@ const CATALOG = [
   { name: "Deo Colônia Mary Kay® Fearlessly Love 50 ml", price_cents: 17990, points: 94 },
   { name: "Deo Colônia Mary Kay® Embrace For Her", price_cents: 12990, points: 61 },
   { name: "Deo Colônia Mary Kay® Authentic Hero Bold", price_cents: 14690, points: 72 },
-  { name: "Deo Colônia Mary Kay® Authentic Hero Style 100 ml", price_cents: 14690, points: 72 },
+  { name: "Deo Colônia Mary Kay® Authentic Hero Style 100 ml", price_cents: 12390, points: 60 },
   { name: "Deo Colônia Mary Kay® Upscale Black", price_cents: 14990, points: 55 },
   { name: "Deo Colônia Mary Kay® Upscale Gentleman", price_cents: 13590, points: 55 },
   { name: "Deo Colônia Mary Kay® Magnetic Passion Edge", price_cents: 18990, points: 74 },
@@ -683,6 +700,7 @@ const CATALOG = [
   { name: "Kit Presente Mary Kay® Fragrância If You Believe", price_cents: 15490, points: 58 },
   { name: "Kit Presente Mary Kay® Fragrância Embrace For Her", price_cents: 12990, points: 61 },
   { name: "Kit Presente Mary Kay® Fragrância Authentic Hero Bold", price_cents: 14690, points: 72 },
+  { name: "Kit Presente Mary Kay® Fragrância Authentic Hero", price_cents: 13190, points: 64 },
   { name: "Kit Presente Mary Kay® Fragrância Upscale Gentleman", price_cents: 13590, points: 55 },
   { name: "Kit Presente Mary Kay® Fragrância Magnetic Passion", price_cents: 18990, points: 74 },
   { name: "Kit Presente Mary Kay® Fragrância Hello Brilliant", price_cents: 10590, points: 38 },
@@ -1494,7 +1512,7 @@ function loadMore() {
     <p><button class="btn-ghost" onclick="importBackup()">⬆️ Importar backup selecionado</button></p>
     <p id="bk-msg" class="alert alert-wine hidden"></p>
   </div>
-  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.6</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
+  <p class="center muted">CRM Método IMPARÁVEL — versão individual <span class="version-seal">v1.7</span><br>Time Karina Marafigo · seus dados ficam neste aparelho, sem login e sem servidor.</p>`;
 }
 function doneFollow(id) { const f = S.followups.find(x => x.id === id); if (f) f.done = true; save(); loadMore(); }
 function addEvent() {
